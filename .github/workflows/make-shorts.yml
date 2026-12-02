@@ -100,6 +100,19 @@ jobs:
           python run.py voice "नमस्ते, यह आवाज़ की जाँच है।" \
             --engine edge --profile natural -o build/voice_preflight.mp3
 
+      - name: Validate topics.json
+        run: |
+          python - <<'PY'
+          from studio.daily import load_topics, next_topic
+          topics = load_topics()
+          if not topics:
+              raise SystemExit("topics.json contains no topics")
+          pending = next_topic(topics, "shorts")
+          if pending is None:
+              raise SystemExit("No pending Shorts topics: add a topic with done=false")
+          print(f"Validated {len(topics)} topics; next Shorts topic: {pending.get('title') or pending.get('topic')}")
+          PY
+
       - name: Restore studio database
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25  # v5
         with:
