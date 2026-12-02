@@ -738,9 +738,7 @@
         "image": "An open book on social theory beside a simple everyday product"
       }
     ]
-  }
-]
-[
+  },
   {
     "title": "Marx: Duniya Ko Sirf Samjho Nahi, Badlo",
     "topic": "Marx ka Thesis 11: duniya ko badalna",
@@ -1480,12 +1478,7 @@
         "image": "Neutral educational philosophy card"
       }
     ]
-  }
-]
-### Batch 3/12 — Scripts 21–30
-
-```json
-[
+  },
   {
     "title": "Marcus Aurelius: Khud Se Baat Karne Ka Stoic Tareeqa",
     "topic": "Marcus Aurelius ka self-dialogue",
@@ -2225,12 +2218,7 @@
         "image": "Neutral educational philosophy card"
       }
     ]
-  }
-]
-### Batch 4/12 — Scripts 31–40
-
-```json
-[
+  },
   {
     "title": "Virtue Ethics: Achha Insaan Kaise Bante Hain?",
     "topic": "Greek Virtue Ethics",
@@ -2970,12 +2958,7 @@
         "image": "Neutral educational philosophy card"
       }
     ]
-  }
-]
-### Batch 5/12 — Scripts 41–50
-
-```json
-[
+  },
   {
     "title": "Simone de Beauvoir: Gender Sirf Biology Hai?",
     "topic": "Simone de Beauvoir aur gender ke social roles",
@@ -3715,12 +3698,7 @@
         "image": "Neutral educational philosophy card"
       }
     ]
-  }
-]
-### Batch 6/12 — Scripts 51–60
-
-```json
-[
+  },
   {
     "title": "Buddha Ka Middle Way: Beech Ka Raasta?",
     "topic": "Buddha ka Middle Way",
@@ -4460,13 +4438,7 @@
         "image": "Neutral educational philosophy card"
       }
     ]
-  }
-]
-### Batch 7/12 — Scripts 61–70  
-*Alternate takes on the original topics.*
-
-```json
-[
+  },
   {
     "title": "Machiavelli: Sirf Darr Se Leadership Tikti Hai?",
     "topic": "Machiavelli: fear, love aur political stability",
@@ -5206,13 +5178,7 @@
         "image": "Neutral educational philosophy card"
       }
     ]
-  }
-]
-### Batch 8/12 — Scripts 71–80  
-*Alternate takes on the remaining original topics.*
-
-```json
-[
+  },
   {
     "title": "Marx: Samajhna Pehla Step, Badalna Agla",
     "topic": "Marx ka Thesis 11: duniya ko badalna — alternate take",
@@ -5952,12 +5918,7 @@
         "image": "Neutral educational philosophy card"
       }
     ]
-  }
-]
-### Batch 9/12 — Scripts 81–90
-
-```json
-[
+  },
   {
     "title": "Marcus Aurelius: Khud Ko Kaunsi Baat Yaad Dilate The?",
     "topic": "Marcus Aurelius ka self-dialogue — alternate take",
@@ -6697,9 +6658,7 @@
         "image": "Neutral educational philosophy card"
       }
     ]
-  }
-]
-[
+  },
   {
     "title": "Virtue Ethics: Aadat Se Banta Hai Character",
     "topic": "Greek Virtue Ethics — alternate take",
@@ -7439,12 +7398,7 @@
         "image": "Neutral educational philosophy card"
       }
     ]
-  }
-]
-### Batch 11/12 — Scripts 101–110
-
-```json
-[
+  },
   {
     "title": "Simone de Beauvoir: Society Gender Ko Kaise Shape Karti Hai?",
     "topic": "Simone de Beauvoir aur gender ke social roles — alternate take",
@@ -8184,12 +8138,7 @@
         "image": "Neutral educational philosophy card"
       }
     ]
-  }
-]
-### Batch 12/12 — Scripts 111–120
-
-```json
-[
+  },
   {
     "title": "Buddha Ka Middle Way: Na Indulgence, Na Extreme Austerity",
     "topic": "Buddha ka Middle Way — alternate take",
@@ -8197,7 +8146,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Buddhist accounts ke mutabiq, Buddha ne luxury aur extreme austerity dono ka experience kiya—phir unhone kya seekha?",
-    "done": true,
+    "done": false,
     "scenes": [
       {
         "scene": 1,
@@ -8262,7 +8211,8 @@
         "label": "Disclaimer",
         "image": "Neutral educational philosophy card"
       }
-    ]
+    ],
+    "attempts": 0
   },
   {
     "title": "Kabir: Sach Sirf Label Se Nahi, Amal Se Dikhta Hai",
@@ -8271,7 +8221,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Kabir ki poetry ek teekha sawaal poochti hai: tumhare belief ka asar tumhare roz ke amal mein dikhta hai?",
-    "done": true,
+    "done": false,
     "scenes": [
       {
         "scene": 1,
@@ -8336,7 +8286,8 @@
         "label": "Disclaimer",
         "image": "Neutral educational philosophy card"
       }
-    ]
+    ],
+    "attempts": 0
   },
   {
     "title": "Vivekananda: Spirituality Se Seva Tak",
@@ -8345,7 +8296,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Vivekananda ke liye spirituality sirf apne andar dekhna nahi—doosron ke saath kaisa bartav karte ho, yeh bhi hai.",
-    "done": true,
+    "done": false,
     "scenes": [
       {
         "scene": 1,
@@ -8410,7 +8361,8 @@
         "label": "Disclaimer",
         "image": "Neutral educational philosophy card"
       }
-    ]
+    ],
+    "attempts": 0
   },
   {
     "title": "Confucius: Respect Sirf Ritual Nahi, Roz Ka Conduct Hai",
@@ -8419,7 +8371,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Confucius ke ideas mein respect sirf formal ritual se nahi—roz ke conduct se bhi dikh sakta hai.",
-    "done": true,
+    "done": false,
     "scenes": [
       {
         "scene": 1,
@@ -8484,7 +8436,8 @@
         "label": "Disclaimer",
         "image": "Neutral educational philosophy card"
       }
-    ]
+    ],
+    "attempts": 0
   },
   {
     "title": "Lao Tzu Ka Wu Wei: Kam Force, Zyada Samajh",
@@ -8493,7 +8446,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Har problem ko force karna zaroori hai—or kabhi ruk kar situation ke saath chalna behtar hota hai?",
-    "done": true,
+    "done": false,
     "scenes": [
       {
         "scene": 1,
@@ -8558,7 +8511,8 @@
         "label": "Disclaimer",
         "image": "Neutral educational philosophy card"
       }
-    ]
+    ],
+    "attempts": 0
   },
   {
     "title": "Sun Tzu: Strategy Ki Shuruaat Khud Ko Samajhne Se",
@@ -8567,7 +8521,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Kisi challenge se pehle, kya tum apni strengths aur limits ko jaante ho?",
-    "done": true,
+    "done": false,
     "scenes": [
       {
         "scene": 1,
@@ -8632,7 +8586,8 @@
         "label": "Disclaimer",
         "image": "Neutral educational philosophy card"
       }
-    ]
+    ],
+    "attempts": 0
   },
   {
     "title": "Advaita Vedanta: Tumhare Thoughts Badalte Hain—Tum Kaun Ho?",
@@ -8641,7 +8596,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Tumhare thoughts aur moods badalte rehte hain—Advaita poochta hai, in experiences ko jaanne wala kaun hai?",
-    "done": true,
+    "done": false,
     "scenes": [
       {
         "scene": 1,
@@ -8706,7 +8661,8 @@
         "label": "Disclaimer",
         "image": "Neutral educational philosophy card"
       }
-    ]
+    ],
+    "attempts": 0
   },
   {
     "title": "Charvaka: Kisi Daave Ke Liye Evidence Kya Hai?",
@@ -8715,7 +8671,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Koi claim afterlife ya unseen world ke baare mein ho—Charvaka ka lens poochta hai, evidence kya hai?",
-    "done": true,
+    "done": false,
     "scenes": [
       {
         "scene": 1,
@@ -8780,7 +8736,8 @@
         "label": "Disclaimer",
         "image": "Neutral educational philosophy card"
       }
-    ]
+    ],
+    "attempts": 0
   },
   {
     "title": "Jain Anekantavada: Ek Nazariya, Puri Reality Nahi",
@@ -8789,7 +8746,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Ek building ka front dekhkar kya tum uska poora design jaan sakte ho? Jain Anekantavada bhi aisa sawaal uthata hai.",
-    "done": true,
+    "done": false,
     "scenes": [
       {
         "scene": 1,
@@ -8854,7 +8811,8 @@
         "label": "Disclaimer",
         "image": "Neutral educational philosophy card"
       }
-    ]
+    ],
+    "attempts": 0
   },
   {
     "title": "Gandhi Ka Satyagraha: Chup Rehna Nahi, Discipline Ke Saath Virodh",
@@ -8863,7 +8821,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Nonviolence ka matlab chup-chaap injustice sehna hai? Satyagraha ka idea isse alag tha.",
-    "done": true,
+    "done": false,
     "scenes": [
       {
         "scene": 1,
@@ -8928,6 +8886,7 @@
         "label": "Disclaimer",
         "image": "Neutral educational philosophy card"
       }
-    ]
+    ],
+    "attempts": 0
   }
 ]

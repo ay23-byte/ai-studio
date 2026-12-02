@@ -62,10 +62,18 @@ def load_topics() -> list[dict[str, Any]]:
     if not path.exists():
         return []
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        log.error("topics.json is not valid JSON")
-        return []
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"topics.json is invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}") from exc
+    if not isinstance(data, list):
+        raise RuntimeError("topics.json must contain one JSON array of topic objects")
+    for index, topic in enumerate(data):
+        if not isinstance(topic, dict) or not (topic.get("title") or topic.get("topic")):
+            raise RuntimeError(f"topics.json entry {index + 1} is not a valid topic object")
+        fmt = topic.get("format")
+        if fmt not in (None, "shorts", "long"):
+            raise RuntimeError(f"topics.json entry {index + 1} has unsupported format: {fmt!r}")
+    return data
 
 
 def save_topics(topics: list[dict[str, Any]]) -> None:
@@ -301,16 +309,10 @@ def main(argv: list[str] | None = None) -> int:
     topic = next_topic(topics, args.format)
 
     if topic is None:
-        if not config.GEMINI_API_KEY:
-            send("⚠️ No unused topics in topics.json and no GEMINI_API_KEY set.")
-            return 1
-        log.info("no pending topics — generating one with Gemini")
-        output = _build_fallback(args.format, topics, **voice)
-        if output is None:
-            send("⚠️ All fallback topics already used. Add new topics to topics.json.")
-            return 1
-        print(f"Built auto-generated video: {output}")
-        return 0
+        message = f"No pending {args.format} topics in topics.json. Add a new topic with done=false; automatic fallback topics are disabled to prevent stale videos."
+        log.error(message)
+        send(f"⚠️ {message}")
+        return 1
 
     log.info("building: %s", topic.get("title") or topic.get("topic", ""))
     try:
