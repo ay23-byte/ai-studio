@@ -8446,7 +8446,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Har problem ko force karna zaroori hai—or kabhi ruk kar situation ke saath chalna behtar hota hai?",
-    "done": false,
+    "done": true,
     "scenes": [
       {
         "scene": 1,
