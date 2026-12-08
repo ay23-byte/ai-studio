@@ -101,6 +101,10 @@ def _objects(draw, motif, u):
 
 
 def render_animation(path, target, duration, plan):
+    if "board" in plan:
+        from studio.media.storyboard import render_storyboard
+
+        return render_storyboard(path, target, duration, plan)
     starts, motifs = zip(*plan["beats"])
     if motifs[0] == "wu_wei_river":
         from studio.media.river import render_river
