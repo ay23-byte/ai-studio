@@ -20,13 +20,12 @@ from studio import __version__, config, hardware, qa
 from studio.content import DEMO_LONG, DEMO_SHORT
 from studio.content.demo_scripts import river_pilot
 from studio.content.samosa import samosa_pilot
-from studio.db import get_video, init_db, list_videos, save_video, update_video
+from studio.db import init_db, list_videos, save_video
 from studio.logs import configure, get_logger
 from studio.notify import send
 from studio.pipeline import build_longform, build_shorts
 from studio.script_engine import (
     generate_longform_script,
-    generate_seo,
     generate_shorts_script,
 )
 from studio.voice import available_engines, preview
@@ -84,45 +83,9 @@ def cmd_long(args: argparse.Namespace) -> int:
 
 
 def cmd_upload(args: argparse.Namespace) -> int:
-    from studio.publishing import add_to_playlist, post_comment, upload
+    from studio.daily import upload_latest
 
-    row = get_video(args.id)
-    if not row:
-        log.error("job #%s not found", args.id)
-        return 2
-    script = json.loads(row.get("script_json") or "{}")
-    seo = generate_seo(script)
-    title = row.get("title", "")
-    if row.get("format") == "shorts":
-        title = title[:88] + " #Shorts"
-    description = script.get("description", f"{config.CHANNEL_NAME} - roz ek naya concept.")
-    video_path = Path(row.get("video_path") or "")
-    if not video_path.is_file():
-        log.error("video file missing for job #%s: %s", args.id, video_path)
-        return 2
-
-    log.info("uploading: %s", title)
-    youtube_id = upload(video_path, title, description, seo["tags"])
-    update_video(args.id, youtube_id=youtube_id, status="uploaded")
-
-    playlist = {
-        "finance": "Finance Explained | Power Codex",
-        "markets": "Share Market | Power Codex",
-        "money": "Paise ki Samajh | Power Codex",
-    }.get(row.get("category", ""), config.CHANNEL_NAME)
-    for step, action in (("playlist", lambda: add_to_playlist(youtube_id, playlist)),
-                         ("comment", lambda: post_comment(youtube_id, seo["pinned_comment"]))):
-        try:
-            action()
-        except Exception as exc:  # noqa: BLE001 - non-fatal
-            log.warning("%s failed: %s", step, exc)
-
-    link = (f"https://youtube.com/shorts/{youtube_id}"
-            if row.get("format") == "shorts"
-            else f"https://youtube.com/watch?v={youtube_id}")
-    send(f"✅ Uploaded: {title}\n{link}")
-    print(f"Uploaded → {link}")
-    return 0
+    return 0 if upload_latest(args.id) else 1
 
 
 def cmd_list(args: argparse.Namespace) -> int:

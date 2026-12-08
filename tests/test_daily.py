@@ -180,3 +180,28 @@ def test_freshness_fails_for_stale_upload(tmp_path):
 def test_freshness_tolerates_rows_without_ids(tmp_path):
     _built_video(tmp_path)
     assert daily.check_freshness(26) is False
+
+
+def test_explicit_upload_rejects_music_only_short(tmp_path, monkeypatch):
+    from argparse import Namespace
+
+    from studio.cli import cmd_upload
+    job, video = _built_video(tmp_path)
+    update_video(job, script_json='{"_render":{"audible_narration":false}}')
+    def mixed_track(path, *, kind):
+        assert kind == "shorts"
+        return qa.QAReport(path=video, checks=[qa.Check("audio level", True, "music")])
+    monkeypatch.setattr(qa, "inspect_video", mixed_track)
+    assert cmd_upload(Namespace(id=job)) == 1
+    assert "isolated narration" in db.get_video(job)["notes"]
+
+
+def test_explicit_upload_of_completed_job_does_not_consume_queue(tmp_path, monkeypatch):
+    from argparse import Namespace
+
+    from studio.cli import cmd_upload
+    job, _ = _built_video(tmp_path)
+    update_video(job, youtube_id="existing-id")
+    _built_video(tmp_path, title="A different video")
+    monkeypatch.setattr(qa, "inspect_video", lambda *a, **k: pytest.fail("wrong job"))
+    assert cmd_upload(Namespace(id=job)) == 0

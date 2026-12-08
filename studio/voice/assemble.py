@@ -16,7 +16,7 @@ import json
 import os
 import wave
 from collections.abc import Callable, Sequence
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from studio.artifacts import atomic_path
@@ -182,6 +182,21 @@ def synthesize(
             "Pick another engine or set CHATTERBOX_MODEL=multilingual."
         )
 
+    ref_path = Path(reference).expanduser() if reference else None
+    if engine_obj.name in {"chatterbox", "chatterbox-http"} and ref_path is None:
+        default_ref = getattr(engine_obj, "reference", None) or os.getenv("CHATTERBOX_REF") or os.getenv("VOICE_REFERENCE")
+        ref_path = Path(default_ref).expanduser() if default_ref else None
+    if ref_path and not ref_path.is_file():
+        raise ValueError(f"Voice reference file does not exist: {ref_path}")
+    identity = {
+        "engine": engine_obj.name, "language": language, "profile": asdict(pacing),
+        "reference": hashlib.sha256(ref_path.read_bytes()).hexdigest() if ref_path else None,
+        "settings": {key: str(getattr(engine_obj,key)) for key in (
+            "model_kind", "t3_model", "ckpt_dir", "temperature", "top_p", "min_p", "repetition_penalty",
+            "voice_hindi", "voice_english", "voice_female", "gender", "base_url", "sample_rate"
+        ) if hasattr(engine_obj,key)},
+    }
+    cache_identity = json.dumps(identity,sort_keys=True)
     try:
         engine_obj.prepare()
     except Exception as exc:  # noqa: BLE001 - surfaced with engine context
@@ -208,7 +223,7 @@ def synthesize(
         if on_progress:
             on_progress(index + 1, len(utterances), utterance.text)
         key = _hash_key(
-            engine_obj.name, utterance.text, utterance.speed,
+            cache_identity, utterance.text, utterance.speed,
             utterance.exaggeration or pacing.exaggeration,
             utterance.cfg_weight if utterance.cfg_weight is not None else pacing.cfg_weight,
         )
@@ -236,7 +251,7 @@ def synthesize(
         ) -> Path:
             return engine_obj.synth(
                 text, destination, language=language, profile=voice,
-                reference=Path(reference) if reference else None,
+                reference=ref_path,
             )
 
         def _drop_partial(

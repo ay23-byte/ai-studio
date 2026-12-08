@@ -111,3 +111,20 @@ def test_preview_writes_to_requested_path(temp_config):
     assert out.exists()
     assert track.path == out
     assert out.stat().st_size > 1000
+
+
+@requires_ffmpeg
+def test_same_path_with_different_reference_audio_invalidates_cache(temp_config):
+    from studio.voice.engines.silent import SilentEngine
+
+    class ReferenceEngine(SilentEngine):
+        name = "chatterbox-http"
+
+    ref = temp_config / "speaker.wav"
+    build = temp_config / "reference-cache"
+    for data in [b"first speaker", b"second speaker"]:
+        ref.write_bytes(data)
+        synthesize("Hello.", build_dir=build, reference=ref, engine=ReferenceEngine(),
+                   profile=dataclasses.replace(get_profile("natural"), trim_silence=False))
+    manifest = json.loads((build/"voice"/"cache.json").read_text())
+    assert len(manifest) == 2
