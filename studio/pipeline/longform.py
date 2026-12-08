@@ -9,10 +9,11 @@ from studio.artifacts import atomic_path, output_path
 from studio.db import update_video
 from studio.logs import get_logger
 from studio.media import thumbnails
-from studio.media.animation import scene_plan
 from studio.media.editor_longform import render as render_longform
 from studio.pipeline.captions import make_ass_longform
+from studio.pipeline.flashcards import plan_cards
 from studio.pipeline.shorts import pick_music
+from studio.pipeline.shorts_storyboard import plan_boards, production_scene_plan
 from studio.voice import SpeechChunk, synthesize
 
 log = get_logger(__name__)
@@ -58,9 +59,17 @@ def build_longform(
     log.info("long-form job #%s: %.1fs of narration", job_id, track.duration)
 
     # 3. Timeline straight from the voice track
+    boards = plan_boards(sections, track, tag_prefix="sec")
+    cards = []
+    titles = {}
     for index, section in enumerate(sections):
         start, end = track.span(f"sec{index}") or (0.0, track.duration)
-        section["_media"] = scene_plan(section, track.timings_for(f"sec{index}"), start, index, category)
+        timings = track.timings_for(f"sec{index}")
+        section["_media"] = production_scene_plan(section, timings, start, index, category, boards)
+        section_cards = plan_cards(section, timings, index)
+        cards.extend(section_cards)
+        if all(c.text != section.get("title") for c in section_cards):
+            titles[f"sec{index}"] = section.get("title", "")
         section["_start"] = start
         section["_dur"] = max(end - start, 0.8)
 
@@ -70,7 +79,8 @@ def build_longform(
         path=build_dir / "subs.ass",
         total=track.duration,
         section_spans=track.spans,
-        section_titles={f"sec{i}": s.get("title", "") for i, s in enumerate(sections)},
+        section_titles=titles,
+        cards=cards,
         disclaimer=category in DISCLAIMER_CATEGORIES,
         channel=config.CHANNEL_NAME,
     )

@@ -5,17 +5,17 @@ import os
 
 from studio import config
 from studio.logs import get_logger
-from studio.media.animation import ANIMATIONS
+from studio.media.animation import ANIMATIONS, scene_plan
 from studio.media.storyboard import KINDS, valid_board
 from studio.script_engine import GeminiError, _ask_json
 
 log = get_logger(__name__)
 
 
-def plan_boards(scenes, track):
+def plan_boards(scenes, track, tag_prefix="scene"):
     boards, missing = {}, {}
     for i, scene in enumerate(scenes):
-        sentences = [t.text for t in track.timings_for(f"scene{i}")]
+        sentences = [t.text for t in track.timings_for(f"{tag_prefix}{i}")]
         if valid_board(scene.get("storyboard"), len(sentences)):
             boards[i] = scene["storyboard"]
         elif sentences and scene.get("animation") not in ANIMATIONS:
@@ -24,7 +24,7 @@ def plan_boards(scenes, track):
     if not missing or offline or not config.GEMINI_API_KEY:
         return boards
     prompt = (
-        "Storyboard this narrated Short. The supplied sentences are content to illustrate. "
+        "Storyboard these narrated scenes. The supplied sentences are content to illustrate. "
         "Return a JSON object keyed by the exact scene indices. For each scene return an array "
         "with one complete visual arrangement per sentence, in order. Each arrangement is an array "
         "of 1 to 9 objects with id, kind, slot, and optional short English or Roman Hinglish label "
@@ -39,7 +39,7 @@ def plan_boards(scenes, track):
         "Narrated sentences: " + json.dumps(missing, ensure_ascii=False)
     )
     try:
-        result = _ask_json(prompt, label="Shorts storyboard")
+        result = _ask_json(prompt, label="Production storyboard")
     except GeminiError as exc:
         log.warning("Storyboard planning unavailable; using scene animations: %s", exc)
         return boards
@@ -49,3 +49,14 @@ def plan_boards(scenes, track):
         else:
             log.warning("Scene %s has an incomplete storyboard; using its scene animation", key)
     return boards
+
+
+def production_scene_plan(scene, timings, start, index, category, boards):
+    if index not in boards:
+        return scene_plan(scene, timings, start, index, category)
+    return {
+        "type": "animation",
+        "board": boards[index],
+        "starts": [t.start - start for t in timings],
+        "previous": boards[index - 1][-1] if index - 1 in boards else [],
+    }

@@ -46,6 +46,7 @@ def test_build_shorts_end_to_end(temp_config, monkeypatch, tmp_path):
     output = build_shorts(SCRIPT, 4242, build_dir=tmp_path / "build",
                           engine="silent", profile="fast")
 
+    assert ",Card,," in (tmp_path / "build" / "subs.ass").read_text()
     assert output.is_file()
     assert output.stat().st_size > 100_000
     assert ffmpeg.duration(output) > 4
@@ -76,5 +77,6 @@ def test_longform_animates_legacy_sections(temp_config, tmp_path):
     build_dir = tmp_path / "wide"
     output = build_longform(script, 43, build_dir=build_dir, engine="silent")
     assert ffmpeg.duration(output) > 2
+    assert ",Card,," in (build_dir / "subs.ass").read_text()
     assert ffmpeg.image_size(build_dir / "lseg0.mp4") == (1920, 1080)
     assert (build_dir / "lseg1.mp4").is_file()

@@ -10,6 +10,7 @@ from collections.abc import Iterable, Sequence
 from itertools import groupby
 from pathlib import Path
 
+from studio.pipeline.flashcards import Flashcard, card_events
 from studio.voice.humanize import split_sentences
 from studio.voice.types import Timing
 
@@ -118,7 +119,10 @@ def _karaoke(
 # --------------------------------------------------------------------------- #
 # Shorts (9:16)
 # --------------------------------------------------------------------------- #
+CARD_STYLE = "Style: Card,Noto Sans Devanagari,50,&H00413F23,&H00413F23,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1"
+
 SHORTS_STYLES = {
+    "Card": CARD_STYLE,
     "Cap": (
         "Style: Cap,Noto Sans Devanagari,96,&H0000FFFF,&H000000FF,&H00000000,&H80000000,"
         "1,0,0,0,100,100,0,0,1,9,3,2,70,70,640,1"
@@ -156,6 +160,7 @@ def make_ass_shorts(
     labels: Sequence[tuple[float, float, str]] = (),
     disclaimer: bool = False,
     channel: str = "Power Codex",
+    cards: Sequence[Flashcard] = (),
     tail: float = 0.6,
 ) -> Path:
     end_time = total + tail
@@ -183,6 +188,7 @@ def make_ass_shorts(
             f"Dialogue: 1,{timestamp(max(total - 1.4, 0))},{timestamp(end_time)},End,,0,0,0,,"
             f"{{\\fad(300,200)}}{_clean(cta)}"
         )
+    lines.extend(card_events(cards, W_S, H_S, timestamp))
     header = _header(W_S, H_S, 0, "\n".join(SHORTS_STYLES.values()))
     path.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
     return path
@@ -192,6 +198,7 @@ def make_ass_shorts(
 # Long-form (16:9)
 # --------------------------------------------------------------------------- #
 LONGFORM_STYLES = {
+    "Card": CARD_STYLE,
     "Cap": (
         "Style: Cap,Noto Sans Devanagari,58,&H00FFFFFF,&H000000FF,&H00000000,&HC0000000,"
         "0,0,0,0,100,100,0,0,1,5,2,2,120,120,60,1"
@@ -221,6 +228,7 @@ def make_ass_longform(
     section_titles: dict[str, str] | None = None,
     disclaimer: bool = False,
     channel: str = "Power Codex",
+    cards: Sequence[Flashcard] = (),
     tail: float = 1.5,
 ) -> Path:
     end_time = total + tail
@@ -247,6 +255,7 @@ def make_ass_longform(
         else:
             captions.extend((t.start, t.end, t.text) for t in group_timings)
     lines += _karaoke(captions, 3, "Cap", pop=False)
+    lines.extend(card_events(cards, W_L, H_L, timestamp))
     header = _header(W_L, H_L, 1, "\n".join(LONGFORM_STYLES.values()))
     path.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
     return path

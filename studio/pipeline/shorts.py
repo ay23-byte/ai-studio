@@ -12,10 +12,10 @@ from studio.artifacts import atomic_path, output_path
 from studio.db import update_video
 from studio.logs import get_logger
 from studio.media import thumbnails
-from studio.media.animation import scene_plan
 from studio.media.editor_shorts import render as render_shorts
 from studio.pipeline.captions import align_caption, make_ass_shorts
-from studio.pipeline.shorts_storyboard import plan_boards
+from studio.pipeline.flashcards import plan_cards
+from studio.pipeline.shorts_storyboard import plan_boards, production_scene_plan
 from studio.voice import SpeechChunk, synthesize
 
 log = get_logger(__name__)
@@ -87,22 +87,20 @@ def build_shorts(
 
     # 3. Captions and labels from the real sentence timings
     captions: list[tuple[float, float, str]] = []
+    cards = []
     labels: list[tuple[float, float, str]] = []
     for index, scene in enumerate(scenes):
         tag = f"scene{index}"
         scene_timings = track.timings_for(tag)
         start, _ = track.span(tag) or (0.0, track.duration)
-        if index in boards:
-            previous = boards[index-1][-1] if index-1 in boards else []
-            media.append({"type": "animation", "board": boards[index], "previous": previous,
-                          "starts": [t.start-start for t in scene_timings]})
-        else:
-            media.append(scene_plan(scene, scene_timings, start, index, category))
+        media.append(production_scene_plan(scene, scene_timings, start, index, category, boards))
         captions.extend(
             align_caption(scene.get("caption") or scene.get("say") or scene["spoken_text"], scene_timings)
         )
         label = scene.get("label", "")
-        if label and scene_timings:
+        scene_cards = plan_cards(scene, scene_timings, index)
+        cards.extend(scene_cards)
+        if label and scene_timings and all(c.text != label for c in scene_cards):
             start, end = scene_timings[0].start, scene_timings[-1].end
             labels.append((start, min(start + 2.4, end), label))
 
@@ -113,6 +111,7 @@ def build_shorts(
         hook=script.get("hook", ""),
         cta=CTA,
         labels=labels,
+        cards=cards,
         disclaimer=category in DISCLAIMER_CATEGORIES,
         channel=config.CHANNEL_NAME,
         tail=TAIL,
