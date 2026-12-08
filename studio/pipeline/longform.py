@@ -35,7 +35,7 @@ def build_longform(
     build_dir = Path(build_dir or (config.BUILD_DIR / f"job_{job_id}"))
     build_dir.mkdir(parents=True, exist_ok=True)
 
-    sections = [s for s in script.get("sections", []) if s.get("narration")]
+    sections = [s for s in script.get("sections", []) if s.get("spoken_text") or s.get("narration")]
     if not sections:
         raise ValueError("Script has no sections with narration")
     category = script.get("category", "")
@@ -43,7 +43,7 @@ def build_longform(
 
     # 1. Voice
     chunks = [
-        SpeechChunk(section.get("narration", ""), f"sec{i}")
+        SpeechChunk(section.get("spoken_text") or section["narration"], f"sec{i}")
         for i, section in enumerate(sections)
     ]
     track = synthesize(
@@ -83,6 +83,7 @@ def build_longform(
 
     ass_path = make_ass_longform(
         track.timings,
+        section_captions={f"sec{i}": s["narration"] for i, s in enumerate(sections) if s.get("narration")},
         path=build_dir / "subs.ass",
         total=track.duration,
         section_spans=track.spans,

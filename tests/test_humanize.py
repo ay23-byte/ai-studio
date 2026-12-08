@@ -160,3 +160,10 @@ def test_preview_estimate_scales_with_speed():
 def test_unknown_profile_rejected():
     with pytest.raises(ValueError):
         get_profile("robotic")
+
+
+def test_hinglish_use_depends_on_its_local_context():
+    line = "Use bolo ki ye app use kare."
+    assert normalize_text(line, "Hinglish") == "उसे bolo ki ye app यूज़ kare."
+    assert normalize_text(line, "english") == line
+    assert normalize_text("use-value and useful tools", "hi") == "use-value and useful tools"

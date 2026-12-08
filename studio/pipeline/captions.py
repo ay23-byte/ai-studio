@@ -7,6 +7,7 @@ split, which is what makes the on-screen text feel locked to the voice.
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from itertools import groupby
 from pathlib import Path
 
 from studio.voice.humanize import split_sentences
@@ -216,6 +217,7 @@ def make_ass_longform(
     path: Path,
     total: float,
     section_spans: dict[str, tuple[float, float]] | None = None,
+    section_captions: dict[str, str] | None = None,
     section_titles: dict[str, str] | None = None,
     disclaimer: bool = False,
     channel: str = "Power Codex",
@@ -236,9 +238,15 @@ def make_ass_longform(
             f"Dialogue: 1,{timestamp(start + 0.2)},{timestamp(start + 3.5)},Lower,,0,0,0,,"
             f"{{\\fad(300,400)}}{_clean(title[:40])}"
         )
-    lines += _karaoke(
-        [(t.start, t.end, t.text) for t in timings], 3, "Cap", pop=False
-    )
+    captions = []
+    for tag, group in groupby(timings, key=lambda t: t.tag):
+        group_timings = list(group)
+        display = (section_captions or {}).get(tag)
+        if display:
+            captions.extend(align_caption(display, group_timings))
+        else:
+            captions.extend((t.start, t.end, t.text) for t in group_timings)
+    lines += _karaoke(captions, 3, "Cap", pop=False)
     header = _header(W_L, H_L, 1, "\n".join(LONGFORM_STYLES.values()))
     path.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
     return path
