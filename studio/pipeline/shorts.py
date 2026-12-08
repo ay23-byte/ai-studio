@@ -14,6 +14,7 @@ from studio.media import thumbnails
 from studio.media.animation import scene_plan
 from studio.media.editor_shorts import render as render_shorts
 from studio.pipeline.captions import align_caption, make_ass_shorts
+from studio.pipeline.shorts_storyboard import plan_boards
 from studio.voice import SpeechChunk, synthesize
 
 log = get_logger(__name__)
@@ -81,6 +82,7 @@ def build_shorts(
 
     # 2. Visuals
     media = []
+    boards = plan_boards(scenes, track)
 
     # 3. Captions and labels from the real sentence timings
     captions: list[tuple[float, float, str]] = []
@@ -89,7 +91,12 @@ def build_shorts(
         tag = f"scene{index}"
         scene_timings = track.timings_for(tag)
         start, _ = track.span(tag) or (0.0, track.duration)
-        media.append(scene_plan(scene, scene_timings, start, index, category))
+        if index in boards:
+            previous = boards[index-1][-1] if index-1 in boards else []
+            media.append({"type": "animation", "board": boards[index], "previous": previous,
+                          "starts": [t.start-start for t in scene_timings]})
+        else:
+            media.append(scene_plan(scene, scene_timings, start, index, category))
         captions.extend(
             align_caption(scene.get("caption") or scene.get("say") or scene["spoken_text"], scene_timings)
         )

@@ -19,6 +19,7 @@ from pathlib import Path
 from studio import __version__, config, hardware, qa
 from studio.content import DEMO_LONG, DEMO_SHORT
 from studio.content.demo_scripts import river_pilot
+from studio.content.samosa import samosa_pilot
 from studio.db import get_video, init_db, list_videos, save_video, update_video
 from studio.logs import configure, get_logger
 from studio.notify import send
@@ -39,7 +40,8 @@ log = get_logger(__name__)
 # --------------------------------------------------------------------------- #
 def cmd_shorts(args: argparse.Namespace) -> int:
     if args.demo:
-        script = river_pilot(args.language) if args.demo == "wu-wei" else dict(DEMO_SHORT)
+        presets = {"wu-wei": river_pilot, "samosa": samosa_pilot}
+        script = presets[args.demo](args.language) if args.demo in presets else dict(DEMO_SHORT)
         log.info("using built-in demo script")
     else:
         log.info("generating Shorts script for: %s", args.topic)
@@ -321,7 +323,7 @@ def build_parser() -> argparse.ArgumentParser:
     listing.set_defaults(func=cmd_list)
 
     demo = sub.add_parser("demo", help="build a demo video with no API keys")
-    demo.add_argument("--format", choices=["shorts", "long", "wu-wei"], default="shorts")
+    demo.add_argument("--format", choices=["shorts", "long", "wu-wei", "samosa"], default="shorts")
     _add_voice_args(demo)
     demo.set_defaults(func=_cmd_demo)
 
@@ -356,10 +358,10 @@ def _cmd_demo(args: argparse.Namespace) -> int:
         engine=args.engine, profile=args.profile, reference=args.reference,
         device=args.device,
     )
-    if args.format == "wu-wei":
-        namespace.demo = "wu-wei"
-        namespace.category = "philosophy"
-    if args.format in {"shorts", "wu-wei"}:
+    if args.format in {"wu-wei", "samosa"}:
+        namespace.demo = args.format
+        namespace.category = "philosophy" if args.format == "wu-wei" else "education"
+    if args.format in {"shorts", "wu-wei", "samosa"}:
         return cmd_shorts(namespace)
     namespace.minutes = 7
     return cmd_long(namespace)

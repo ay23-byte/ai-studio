@@ -63,6 +63,7 @@ def validate_shorts_script(script: Any) -> dict[str, Any]:
             continue
         scenes.append({
             "say": say,
+            **({"storyboard": raw["storyboard"]} if isinstance(raw.get("storyboard"), list) else {}),
             **({"animation": raw["animation"]} if raw.get("animation") in ANIMATIONS else {}),
             **({"spoken_text": spoken} if spoken else {}),
             "caption": caption,

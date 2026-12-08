@@ -320,6 +320,13 @@ for a branching path. The dedicated `wu_wei_river` scene is also available.
 For existing scripts the builder chooses from narration and scene descriptions.
 Both production builders draw frames locally with Python and encode with FFmpeg.
 
+For Shorts, an authored `storyboard` can describe the complete object arrangement
+for each spoken sentence. Reuse object IDs to keep or move props between beats.
+With Gemini configured, the builder can plan these arrangements from the final
+narration of existing and newly generated Shorts. Offline or incomplete plans
+use the existing scene animations. Run the samosa purchasing-power example with
+`python run.py demo --format samosa --engine silent`.
+
 ## 7. CLI
 
 | Command | What it does |
