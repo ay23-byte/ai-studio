@@ -90,6 +90,12 @@ def render(media, lens, cuts, voice, ass, total, out, music=None,
     parts: list[Path] = []
     for index, item in enumerate(media):
         duration = lens[index] + FADE
+        if item["type"] == "wu_wei_river":
+            from studio.media.river import render_river
+
+            tail = 0.6 if index == len(media) - 1 else FADE
+            parts.append(render_river(build_dir / f"seg{index}.mp4", lens[index] + tail, item["starts"]))
+            continue
         source = Path(item["path"])
         parts.append(
             _image_segment(source, index, duration, build_dir)

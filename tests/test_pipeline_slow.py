@@ -64,3 +64,21 @@ def test_build_shorts_end_to_end(temp_config, monkeypatch, tmp_path):
     assert output.stat().st_size > 100_000
     assert ffmpeg.duration(output) > 4
     assert (temp_config / "output" / "shorts_4242.jpg").is_file()
+
+
+@SLOW
+@requires_ffmpeg
+def test_wu_wei_renders_without_external_media(temp_config, tmp_path, monkeypatch):
+    from studio.content.demo_scripts import river_pilot
+    from studio.pipeline import shorts
+    from studio.validation import validate_shorts_script
+
+    def unexpected_media(*args):
+        pytest.fail("The river pilot requested external media")
+
+    monkeypatch.setattr(shorts, "generate_image", unexpected_media)
+    monkeypatch.setattr(shorts, "fetch_clip", unexpected_media)
+    script = validate_shorts_script(river_pilot("hindi"))
+    output = build_shorts(script, 42, build_dir=tmp_path / "river", engine="silent")
+    assert ffmpeg.duration(output) > 5
+    assert "Socho" in (tmp_path / "river" / "subs.ass").read_text(encoding="utf-8")
