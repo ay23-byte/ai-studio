@@ -11,6 +11,7 @@ from typing import Any
 
 from studio.logs import get_logger
 from studio.media.animation import ANIMATIONS
+from studio.pipeline.flashcards import valid_cards
 
 log = get_logger(__name__)
 
@@ -36,6 +37,13 @@ def _as_list(value: Any) -> list:
 
 def _normalise_keywords(value: Any) -> list[str]:
     return [str(item).strip() for item in _as_list(value)[:6] if str(item).strip()]
+
+
+def _flashcard_fields(raw):
+    cues = valid_cards(raw.get("flashcards"))
+    if cues or raw.get("flashcards") == []:
+        return {"flashcards": cues}
+    return {}
 
 
 def validate_shorts_script(script: Any) -> dict[str, Any]:
@@ -64,6 +72,7 @@ def validate_shorts_script(script: Any) -> dict[str, Any]:
         scenes.append({
             "say": say,
             **({"storyboard": raw["storyboard"]} if isinstance(raw.get("storyboard"), list) else {}),
+            **_flashcard_fields(raw),
             **({"animation": raw["animation"]} if raw.get("animation") in ANIMATIONS else {}),
             **({"spoken_text": spoken} if spoken else {}),
             "caption": caption,
@@ -121,6 +130,8 @@ def validate_longform_script(script: Any) -> dict[str, Any]:
         sections.append({
             "title": _as_text(raw.get("title")) or f"Section {len(sections) + 1}",
             "narration": narration,
+            **({"storyboard": raw["storyboard"]} if isinstance(raw.get("storyboard"), list) else {}),
+            **_flashcard_fields(raw),
             **({"animation": raw["animation"]} if raw.get("animation") in ANIMATIONS else {}),
             **({"spoken_text": spoken} if spoken else {}),
             "visuals": [str(item) for item in _as_list(raw.get("visuals"))][:6],
