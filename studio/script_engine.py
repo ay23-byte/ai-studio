@@ -32,6 +32,7 @@ HINDI_SPEECH = (
     "Write spoken_text in spoken Devanagari, spelling loanwords and numbers as heard. "
     "Resolve each word in context: 'Use bolo ki ye app use kare' becomes "
     "'उसे बोलो कि ये ऐप यूज़ करे।' English noun 'use' sounds like यूस. "
+    "Pronounce the Daoist term Wu Wei as वू वे, two syllables. "
     "Keep meaning, names and sentence order identical to the display text."
 )
 

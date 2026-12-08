@@ -153,6 +153,7 @@ def normalize_text(text: str, language: str = "hi", *, expand_numbers_flag: bool
     if not text:
         return ""
     text = str(text).translate(_DEVANAGARI_DIGITS)
+    voice_language = language_code(language)
     paragraphs = re.split(r"\n\s*\n", text.replace("\r\n", "\n"))
     cleaned: list[str] = []
     for para in paragraphs:
@@ -163,7 +164,11 @@ def normalize_text(text: str, language: str = "hi", *, expand_numbers_flag: bool
         para = _MULTI_SPACE.sub(" ", para).strip()
         if not para:
             continue
-        if language_code(language) == "hi":
+        if voice_language in {"hi", "en"}:
+            # A Daoist term, also written wú wéi or wu-wei.
+            para = re.sub(r"\bw[uú][\s‐‑-]+w[eé]i\b",
+                          "वू वे" if voice_language == "hi" else "woo way", para, flags=re.I)
+        if voice_language == "hi":
             # Conservative cues for older scripts and direct voice previews.
             # More ambiguous lines can supply an explicit spoken_text.
             para = re.sub(r"\buse(?=\s+(?:karo|kare|karen|karna|karke|kiya)\b)", "यूज़", para, flags=re.I)

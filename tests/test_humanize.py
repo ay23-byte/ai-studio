@@ -167,3 +167,10 @@ def test_hinglish_use_depends_on_its_local_context():
     assert normalize_text(line, "Hinglish") == "उसे bolo ki ye app यूज़ kare."
     assert normalize_text(line, "english") == line
     assert normalize_text("use-value and useful tools", "hi") == "use-value and useful tools"
+
+
+@pytest.mark.parametrize("term", ["Wu Wei", "WU wei", "WU WEI", "wu-wei", "wú wéi"])
+def test_wu_wei_is_spoken_as_two_syllables(term):
+    assert normalize_text(f"{term} ko samjho.", "Hinglish") == "वू वे ko samjho."
+    assert normalize_text(f"Practise {term}.", "English") == "Practise woo way."
+    assert normalize_text("Wu Weiming", "hi") == "Wu Weiming"
