@@ -62,6 +62,7 @@ def validate_shorts_script(script: Any) -> dict[str, Any]:
             continue
         scenes.append({
             "say": say,
+            **({"animation": "wu_wei_river"} if raw.get("animation") == "wu_wei_river" else {}),
             **({"spoken_text": spoken} if spoken else {}),
             "caption": caption,
             "label": _as_text(raw.get("label"))[:24],

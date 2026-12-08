@@ -18,6 +18,7 @@ from pathlib import Path
 
 from studio import __version__, config, hardware, qa
 from studio.content import DEMO_LONG, DEMO_SHORT
+from studio.content.demo_scripts import river_pilot
 from studio.db import get_video, init_db, list_videos, save_video, update_video
 from studio.logs import configure, get_logger
 from studio.notify import send
@@ -38,7 +39,7 @@ log = get_logger(__name__)
 # --------------------------------------------------------------------------- #
 def cmd_shorts(args: argparse.Namespace) -> int:
     if args.demo:
-        script = dict(DEMO_SHORT)
+        script = river_pilot(args.language) if args.demo == "wu-wei" else dict(DEMO_SHORT)
         log.info("using built-in demo script")
     else:
         log.info("generating Shorts script for: %s", args.topic)
@@ -320,7 +321,7 @@ def build_parser() -> argparse.ArgumentParser:
     listing.set_defaults(func=cmd_list)
 
     demo = sub.add_parser("demo", help="build a demo video with no API keys")
-    demo.add_argument("--format", choices=["shorts", "long"], default="shorts")
+    demo.add_argument("--format", choices=["shorts", "long", "wu-wei"], default="shorts")
     _add_voice_args(demo)
     demo.set_defaults(func=_cmd_demo)
 
@@ -355,7 +356,10 @@ def _cmd_demo(args: argparse.Namespace) -> int:
         engine=args.engine, profile=args.profile, reference=args.reference,
         device=args.device,
     )
-    if args.format == "shorts":
+    if args.format == "wu-wei":
+        namespace.demo = "wu-wei"
+        namespace.category = "philosophy"
+    if args.format in {"shorts", "wu-wei"}:
         return cmd_shorts(namespace)
     namespace.minutes = 7
     return cmd_long(namespace)

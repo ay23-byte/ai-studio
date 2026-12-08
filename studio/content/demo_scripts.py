@@ -54,3 +54,24 @@ DEMO_LONG = {
 
 
 __all__ = ["DEMO_SHORT", "DEMO_LONG"]
+
+# Four sentences drive four beats of the same continuous animated shot.
+def river_pilot(language: str) -> dict:
+    english = language.lower() in {"english", "en"}
+    spoken = (
+        "Imagine floating down a river. You paddle against the current, but the rock beside you barely moves. "
+        "Then you turn the boat and let the current carry you. One small stroke steers you past the bend."
+        if english else
+        "सोचो, तुम नदी में नाव चला रहे हो। धारा के ख़िलाफ़ ज़ोर लगाते हो, फिर भी किनारे का पत्थर वहीं दिखता है। "
+        "फिर तुम नाव मोड़ते हो और धारा तुम्हें आगे ले जाती है। बस एक हल्की पतवार से तुम मोड़ पार कर लेते हो।"
+    )
+    return {
+        "title": "Wu Wei | The river and the oar", "format": "shorts",
+        "language": language, "category": "philosophy", "hook": "Wu Wei",
+        "scenes": [{"animation": "wu_wei_river", "spoken_text": spoken,
+                    "caption": spoken if english else (
+                        "Socho, tum nadi mein naav chala rahe ho. Dhaara ke khilaaf zor lagate ho, "
+                        "phir bhi kinaare ka patthar wahin dikhta hai. Phir tum naav modte ho aur dhaara "
+                        "tumhein aage le jaati hai. Bas ek halki patwaar se tum mod paar kar lete ho."
+                    )}],
+    }

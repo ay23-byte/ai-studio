@@ -25,7 +25,7 @@ on:
       script_source:
         description: "Script source (demo = built-in script, no API key needed)"
         type: choice
-        options: [gemini, demo]
+        options: [gemini, demo, wu-wei]
         default: gemini
       profile:
         description: "Pacing profile"
@@ -101,6 +101,7 @@ jobs:
             --engine edge --profile natural -o build/voice_preflight.mp3
 
       - name: Validate topics.json
+        if: ${{ inputs.script_source != 'wu-wei' }}
         run: |
           python - <<'PY'
           from studio.daily import load_topics, next_topic
@@ -123,7 +124,9 @@ jobs:
 
       - name: Build Shorts video
         run: |
-          if [ "${{ inputs.script_source }}" = "demo" ]; then
+          if [ "${{ inputs.script_source }}" = "wu-wei" ]; then
+            python run.py demo --format wu-wei --language "${{ inputs.language }}" --engine "$VOICE_ENGINE" --profile "$VOICE_PROFILE"
+          elif [ "${{ inputs.script_source }}" = "demo" ]; then
             python run.py shorts "Built-in demo script" --demo \
               --language "${{ inputs.language }}" \
               --engine "$VOICE_ENGINE" \

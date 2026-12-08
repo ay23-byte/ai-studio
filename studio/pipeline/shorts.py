@@ -47,6 +47,9 @@ def _scene_media(scenes: list[dict], build_dir: Path) -> list[dict]:
     used_ids: set = set()
     clips = local_clips()
     for index, scene in enumerate(scenes):
+        if scene.get("animation") == "wu_wei_river":
+            media.append({"type": "wu_wei_river"})
+            continue
         image_path = build_dir / f"img{index}.jpg"
         if generate_image(scene.get("image", "cinematic abstract"), image_path):
             media.append({"type": "image", "path": image_path})
@@ -57,7 +60,7 @@ def _scene_media(scenes: list[dict], build_dir: Path) -> list[dict]:
             media.append({"type": "video", "path": clip_path})
         elif clips:
             media.append({"type": "video", "path": clips[index % len(clips)]})
-        elif media:
+        elif media and "path" in media[-1]:
             media.append(dict(media[-1]))
         else:
             placeholder = make_placeholder(build_dir / f"ph{index}.jpg",
@@ -112,6 +115,9 @@ def build_shorts(
     for index, scene in enumerate(scenes):
         tag = f"scene{index}"
         scene_timings = track.timings_for(tag)
+        if media[index]["type"] == "wu_wei_river":
+            start, _ = track.span(tag) or (0.0, track.duration)
+            media[index]["starts"] = [timing.start - start for timing in scene_timings]
         captions.extend(
             align_caption(scene.get("caption") or scene.get("say") or scene["spoken_text"], scene_timings)
         )
