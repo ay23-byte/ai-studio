@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import random
 from pathlib import Path
@@ -140,6 +141,16 @@ def build_shorts(
         log.warning("thumbnail skipped: %s", exc)
 
     report = qa.inspect_video(out, expected_seconds=track.duration, kind="shorts")
+    voice_level = qa.mean_volume_db(track.path)
+    audible = track.engine != "silent" and voice_level is not None and voice_level > qa.MIN_MEAN_VOLUME_DB
+    report.checks.append(qa.Check("isolated narration", audible, f"{track.engine}, {voice_level} dBFS"))
+    review = {"job_id": job_id, "engine": track.engine, "profile": track.profile,
+              "narration_dbfs": voice_level, "audible_narration": audible,
+              "storyboard_scenes": len(boards), "total_scenes": len(scenes),
+              "sentence_timings": [{"start": t.start, "end": t.end, "text": t.text} for t in track.timings],
+              "qa": report.to_dict()}
+    with atomic_path(out.with_suffix(".review.json")) as temp:
+        temp.write_text(json.dumps(review, ensure_ascii=False, indent=2), encoding="utf-8")
     for check in report.checks:
         if not check.ok:
             log.warning("QA %s: %s (%s)", check.name, check.detail, "failed")
@@ -149,6 +160,7 @@ def build_shorts(
 
     update_video(
         job_id,
+        script_json=json.dumps({**script, "_render": {"audible_narration": audible}}, ensure_ascii=False),
         video_path=str(out),
         thumb_path=str(thumb) if thumb else None,
         notes=None if report.ok else report.summary(),

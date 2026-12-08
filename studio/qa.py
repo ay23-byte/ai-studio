@@ -155,7 +155,7 @@ def inspect_video(
     if require_audio and has_audio and require_sound:
         report.mean_volume_db = mean_volume_db(path)
         if report.mean_volume_db is None:
-            report.checks.append(Check("audio level", True, "unavailable (not verified)"))
+            report.checks.append(Check("audio level", False, "measurement unavailable"))
         else:
             report.checks.append(
                 Check("audio level", report.mean_volume_db > min_mean_volume_db,

@@ -241,14 +241,25 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p artifacts/live
-          python run.py voice "नमस्ते दोस्तों, आज हम समझेंगे कि महँगाई क्या होती है और पैसों की कीमत क्यों घट जाती है।" \
+          python run.py voice "उसे बोलो कि ये ऐप यूज़ करे। वू वे का मतलब क्या है?" \
             -o artifacts/live/edge_natural.wav --engine edge --profile natural
 
-      - name: edge-tts fast sample
-        continue-on-error: true
+      - name: Render narrated storyboard pilot
+        if: ${{ hashFiles('artifacts/live/edge_natural.wav') != '' }}
+        env:
+          STUDIO_OFFLINE: "1"
+          AI_STUDIO_OUTPUT_DIR: ${{ github.workspace }}/artifacts/live
         run: |
-          python run.py voice "Namaste doston, aaj hum samjhenge ki inflation kya hota hai." \
-            -o artifacts/live/edge_fast.wav --engine edge --profile fast
+          python run.py demo --format samosa --language hindi --engine edge --profile natural
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report, = Path("artifacts/live").glob("*.review.json")
+          review = json.loads(report.read_text())
+          if not (review["audible_narration"] and review["qa"]["ok"] and
+                  review["storyboard_scenes"] == review["total_scenes"]):
+              raise SystemExit("Narrated storyboard pilot failed its quality checks")
+          PY
 
       - name: Remote Chatterbox sample (optional)
         if: ${{ vars.CHATTERBOX_API_URL != '' }}
@@ -280,6 +291,9 @@ jobs:
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4  # v5
         with:
           name: live-voice
-          path: artifacts/live/*.wav
+          path: |
+            artifacts/live/*.wav
+            artifacts/live/*.mp4
+            artifacts/live/*.review.json
           if-no-files-found: warn
           retention-days: 14

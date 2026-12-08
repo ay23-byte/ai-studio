@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from studio import config, qa
-from studio.db import list_videos, pending_upload, save_video, update_video
+from studio.db import get_video, list_videos, pending_upload, save_video, update_video
 from studio.logs import configure, get_logger
 from studio.notify import send
 from studio.pipeline import build_longform, build_shorts
@@ -150,7 +150,7 @@ def _build_fallback(fmt: str, existing: list[dict[str, Any]], **kwargs: Any) -> 
 # --------------------------------------------------------------------------- #
 # upload
 # --------------------------------------------------------------------------- #
-def upload_latest() -> bool:
+def upload_latest(job_id: int | None = None) -> bool:
     """Upload the newest built video that has no YouTube id yet."""
     from studio.publishing import (
         YouTubeAuthError,
@@ -160,7 +160,19 @@ def upload_latest() -> bool:
         wait_processed,
     )
 
-    for row in pending_upload():
+    if job_id is None:
+        candidates = pending_upload()
+    else:
+        selected = get_video(job_id)
+        if not selected:
+            log.error("Unknown video job #%s", job_id)
+            return False
+        if selected.get("youtube_id"):
+            log.info("Job #%s already uploaded as %s", job_id, selected["youtube_id"])
+            return True
+        candidates = [selected]
+
+    for row in candidates:
         video_path = Path(row.get("video_path") or "")
         if not video_path.is_file():
             log.warning("job #%s file vanished: %s", row["id"], video_path)
@@ -180,7 +192,10 @@ def upload_latest() -> bool:
             description += "\n\n#Shorts"
 
         if os.getenv("SKIP_QA", "").strip().lower() not in {"1", "true", "yes"}:
-            report = qa.inspect_video(video_path)
+            kind = "longform" if row.get("format") == "long" else row.get("format")
+            report = qa.inspect_video(video_path, kind=kind)
+            if script.get("_render", {}).get("audible_narration") is False:
+                report.checks.append(qa.Check("isolated narration", False, "no verified speech before mixing"))
             if not report.ok:
                 log.error("QA gate blocked job #%s:\n%s", row["id"], report.summary())
                 update_video(row["id"], notes=report.summary())
