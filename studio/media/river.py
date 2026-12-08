@@ -2,12 +2,11 @@
 
 import math
 import random
-import subprocess
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from studio.media.ffmpeg import require_ffmpeg
+from studio.media.frames import encode_frames
 
 W, H = 540, 960
 FPS = 30
@@ -165,50 +164,15 @@ def _frame(background, t, cues):
     return image
 
 
-def render_river(path: Path, duration: float, starts: list[float]) -> Path:
+def render_river(path: Path, duration: float, starts: list[float], target=(1080,1920)) -> Path:
     """Use four sentence starts for arrival, struggle, pivot and steering."""
     if len(starts) == 4 and 0 < starts[1] < starts[2] < starts[3] < duration:
         cues = (*starts[1:], duration)
     else:
         cues = (0.22 * duration, 0.50 * duration, 0.72 * duration, duration)
     background = _landscape()
-    command = [
-        require_ffmpeg(),
-        "-y",
-        "-loglevel",
-        "error",
-        "-f",
-        "rawvideo",
-        "-pixel_format",
-        "rgb24",
-        "-video_size",
-        f"{W}x{H}",
-        "-framerate",
-        str(FPS),
-        "-i",
-        "-",
-        "-vf",
-        "scale=1080:1920:flags=bicubic,setsar=1",
-        "-an",
-        "-c:v",
-        "libx264",
-        "-threads",
-        "3",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "19",
-        "-pix_fmt",
-        "yuv420p",
-        "-video_track_timescale",
-        "15360",
-        str(path),
-    ]
-    with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
-        assert encoder.stdin is not None
-        with encoder.stdin as frames:
-            for i in range(math.ceil(duration * FPS)):
-                frames.write(_frame(background, i / FPS, cues).tobytes())
-        if encoder.wait():
-            raise subprocess.CalledProcessError(encoder.returncode, command)
-    return path
+    horizontal = target[0] > target[1]
+    def frame(t):
+        image = _frame(background, t, cues)
+        return image.transpose(Image.Transpose.ROTATE_90) if horizontal else image
+    return encode_frames(path, (H, W) if horizontal else (W, H), target, duration, frame)

@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from studio.media import ffmpeg
+from studio.media.animation import render_animation
 
 W, H = 1920, 1080
 FADE = 0.4
@@ -54,6 +55,12 @@ def render(sections, voice, ass, total, out, music=None, music_vol: float = 0.35
     valid: list[tuple[int, Path, float]] = []
     for index, section in enumerate(sections):
         media = section.get("_media", {})
+        if media.get("type") == "animation":
+            span = section["_dur"]
+            tail = 1.5 if index == len(sections)-1 else FADE
+            segment = render_animation(build_dir / f"lseg{index}.mp4", (W,H), span+tail, media)
+            valid.append((index, segment, span))
+            continue
         source = Path(media["path"]) if media.get("path") else None
         if source and source.exists():
             duration = section.get("_dur", 10.0) + FADE

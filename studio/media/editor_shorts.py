@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from studio.media import ffmpeg
+from studio.media.animation import render_animation
 
 W, H = 1080, 1920
 FADE = 0.3
@@ -90,6 +91,10 @@ def render(media, lens, cuts, voice, ass, total, out, music=None,
     parts: list[Path] = []
     for index, item in enumerate(media):
         duration = lens[index] + FADE
+        if item["type"] == "animation":
+            tail = 0.6 if index == len(media) - 1 else FADE
+            parts.append(render_animation(build_dir / f"seg{index}.mp4", (W,H), lens[index] + tail, item))
+            continue
         if item["type"] == "wu_wei_river":
             from studio.media.river import render_river
 

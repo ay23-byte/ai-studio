@@ -28,7 +28,7 @@ python run.py long   "Mutual funds" --minutes 7 --profile natural
 | Voice | edge-tts only, fixed prosody | Chatterbox (local or remote HTTP), edge-tts fallback, pluggable engines + `silent` dry-run engine |
 | Pacing | one rate per sentence | punctuation-aware pauses, jittered tempo, emphasis, breaths, silence trimming, broadcast loudness |
 | Captions | evenly guessed timings | exact per-sentence timings from the synthesized audio |
-| Visuals | hard failure when APIs were down | AI image → stock clip → local gradient placeholder |
+| Visuals | hard failure when APIs were down | Python-drawn animation timed to narration in Shorts and long-form videos |
 | Ops | DB committed on every run | DB uploaded as artifact, topics progress committed |
 | Quality | no tests, no lint | 130+ tests, ruff, CI matrix, schema validation, retry layer, QA gate |
 | Operations | DB committed on every run | atomic renders, cached DB, watchdog, pinned actions and constraints |
@@ -114,7 +114,7 @@ python run.py doctor                 # checks ffmpeg, engines, keys
 python run.py voice "Namaste, yeh aawaz kaisi lagi?" --engine edge
 ```
 
-A **fully offline** smoke test (no keys, no network, silent audio, placeholder
+A **fully offline** smoke test (no keys, no network, silent audio, animated
 visuals) proves the whole render path:
 
 ```bash
@@ -190,7 +190,7 @@ export VOICE_ENGINE=edge   # seconds per video, less human
 | `CHATTERBOX_MODEL=nano` | 110M English-only model, ~3× faster than realtime on 8 cores |
 | `VOICE_PROFILE=fast` | shorter gaps + tempo, no extra model cost |
 | `VOICE_SYNTH_ATTEMPTS=3` | automatic retry per sentence |
-| `STUDIO_OFFLINE=1` | skip image APIs (uses gradient placeholders) for quick tests |
+| `STUDIO_OFFLINE=1` | disable network image helpers during offline tests |
 | `CHATTERBOX_IPEX=1` | only if `intel-extension-for-pytorch` is installed; stays fp32 for stability |
 
 Keep ~4 GB RAM free while the multilingual model runs; close other browser tabs
@@ -310,6 +310,15 @@ python tools/preview_voice.py --engine chatterbox --reference assets/voices/refe
 ```
 
 ---
+
+### Choosing a scene animation
+
+Shorts scenes and long-form sections accept an optional `animation` field.
+Choose `exchange` for coins changing hands, `balance` for a tipping scale,
+`growth` for a sprouting plant, `connections` for a moving signal, or `choice`
+for a branching path. The dedicated `wu_wei_river` scene is also available.
+For existing scripts the builder chooses from narration and scene descriptions.
+Both production builders draw frames locally with Python and encode with FFmpeg.
 
 ## 7. CLI
 
@@ -455,7 +464,7 @@ Operator duties that stay manual:
 | Captions drift | check `ffprobe` is installed; without it durations fall back to `ffmpeg -i`/wave parsing, which can be a frame off |
 | Devanagari boxes in burned captions | install `fonts-noto-devanagari` (CI already does) |
 | `ffmpeg was not found` | install ffmpeg or `pip install imageio-ffmpeg` |
-| Build dies with no images | image APIs are throttled; set `STUDIO_OFFLINE=1` to use gradient placeholders, or add `CLOUDFLARE_API_TOKEN` |
+| Animation encoding fails | Check FFmpeg with `python run.py doctor` and install the dependencies in `requirements.txt`. |
 
 ---
 

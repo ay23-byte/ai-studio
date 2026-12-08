@@ -45,11 +45,12 @@ RULES:
 - Finance topics: education only, no advice, no company names, no promised returns
 - Last scene: disclaimer + follow call to action
 - "label": 1-3 Roman words max 22 chars
-- "image": English AI image prompt (no text, faces, logos, charts with data)
+- "animation": choose exchange, balance, growth, connections or choice for the spoken idea
+- "image": English scene description (no text, faces, logos, charts with data)
 - "keywords": 1-2 English stock footage words
 
 Return ONLY valid JSON:
-{{"title":"{display_language} title max 80 chars","hook":"{display_language} hook question max 50 chars","category":"{category}","scenes":[{{"spoken_text":"...","caption":"...","label":"...","image":"...","keywords":["..."]}}]}}"""
+{{"title":"{display_language} title max 80 chars","hook":"{display_language} hook question max 50 chars","category":"{category}","scenes":[{{"spoken_text":"...","caption":"...","label":"...","animation":"...","image":"...","keywords":["..."]}}]}}"""
 
 LONGFORM_PROMPT = """Write ONE long-form script for a {language} YouTube channel about: "{topic}"
 Category: {category}, Target: {duration_min}-{duration_max} minutes, Language: {language}
@@ -57,13 +58,13 @@ Category: {category}, Target: {duration_min}-{duration_max} minutes, Language: {
 Structure: Hook (30s) > Intro (1min) > 3-5 Main Sections (2-3min each) > Summary (1min) > CTA (30s)
 
 Each section needs: "title", "narration" (viewer text in {display_language}), "spoken_text" ({speech_rule}), "visuals" (3-5 descriptions),
-"image" (AI image prompt, no text/faces/logos), "keywords" (2-3 stock footage words)
+"animation" (choose exchange, balance, growth, connections or choice), "image" (scene description, no text/faces/logos), "keywords" (2-3 stock footage words)
 
 Finance: education only, no investment advice, no company names, no promised returns.
 Sound like a real person speaking, not an essay.
 
 Return ONLY valid JSON:
-{{"title":"...","description":"100 word SEO description","tags":["..."],"hook":"...","category":"{category}","format":"longform","sections":[{{"title":"...","narration":"...","spoken_text":"...","visuals":["..."],"image":"...","keywords":["..."]}}]}}"""
+{{"title":"...","description":"100 word SEO description","tags":["..."],"hook":"...","category":"{category}","format":"longform","sections":[{{"title":"...","narration":"...","spoken_text":"...","visuals":["..."],"animation":"...","image":"...","keywords":["..."]}}]}}"""
 
 RETRYABLE_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
 

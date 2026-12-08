@@ -40,7 +40,7 @@ def make_thumbnail(
     )
 
     if image_path and Path(image_path).is_file():
-        ffmpeg.run(["-loop", "1", "-i", image_path, "-vf", vf, "-frames:v", "1", out])
+        ffmpeg.run(["-i", image_path, "-vf", vf, "-frames:v", "1", out])
     else:
         ffmpeg.run(["-f", "lavfi", "-i", "color=c=0x0a1a3a:s=1280x720",
                     "-vf", vf, "-frames:v", "1", out])

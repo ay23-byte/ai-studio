@@ -9,10 +9,10 @@ from studio.artifacts import atomic_path, output_path
 from studio.db import update_video
 from studio.logs import get_logger
 from studio.media import thumbnails
+from studio.media.animation import scene_plan
 from studio.media.editor_longform import render as render_longform
-from studio.media.images import fetch_clip, generate_image, make_placeholder
 from studio.pipeline.captions import make_ass_longform
-from studio.pipeline.shorts import local_clips, pick_music
+from studio.pipeline.shorts import pick_music
 from studio.voice import SpeechChunk, synthesize
 
 log = get_logger(__name__)
@@ -57,27 +57,10 @@ def build_longform(
     )
     log.info("long-form job #%s: %.1fs of narration", job_id, track.duration)
 
-    # 2. Visuals per section
-    clips = local_clips()
-    used_ids: set = set()
-    for index, section in enumerate(sections):
-        image_path = build_dir / f"limg{index}.jpg"
-        if generate_image(section.get("image", "cinematic abstract scene"), image_path):
-            section["_media"] = {"type": "image", "path": str(image_path)}
-            continue
-        clip_path = build_dir / f"lraw{index}.mp4"
-        if fetch_clip(section.get("keywords") or ["city"], clip_path, used_ids):
-            section["_media"] = {"type": "video", "path": str(clip_path)}
-        elif clips:
-            section["_media"] = {"type": "video", "path": str(clips[index % len(clips)])}
-        else:
-            placeholder = make_placeholder(build_dir / f"lph{index}.jpg",
-                                           section.get("image", ""), 1920, 1080)
-            section["_media"] = {"type": "image", "path": str(placeholder)}
-
     # 3. Timeline straight from the voice track
     for index, section in enumerate(sections):
         start, end = track.span(f"sec{index}") or (0.0, track.duration)
+        section["_media"] = scene_plan(section, track.timings_for(f"sec{index}"), start, index, category)
         section["_start"] = start
         section["_dur"] = max(end - start, 0.8)
 
@@ -101,9 +84,9 @@ def build_longform(
     # 5. Thumbnail (best effort)
     thumb = None
     try:
-        first = sections[0].get("_media", {}).get("path") if sections else None
+        first = build_dir / "lseg0.mp4"
         thumb = thumbnails.make_thumbnail(
-            Path(first) if first else None,
+            first,
             script.get("title", "Power Codex"),
             config.OUTPUT_DIR / f"longform_{job_id}.jpg",
             channel=config.CHANNEL_NAME,

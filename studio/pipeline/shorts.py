@@ -11,8 +11,8 @@ from studio.artifacts import atomic_path, output_path
 from studio.db import update_video
 from studio.logs import get_logger
 from studio.media import thumbnails
+from studio.media.animation import scene_plan
 from studio.media.editor_shorts import render as render_shorts
-from studio.media.images import fetch_clip, generate_image, make_placeholder
 from studio.pipeline.captions import align_caption, make_ass_shorts
 from studio.voice import SpeechChunk, synthesize
 
@@ -40,33 +40,6 @@ def local_clips() -> list[Path]:
 def resolve_profile(explicit: str | None) -> str:
     """Shorts default to the `fast` profile unless VOICE_PROFILE is set."""
     return explicit or (config.VOICE_PROFILE if os.getenv("VOICE_PROFILE") else "fast")
-
-
-def _scene_media(scenes: list[dict], build_dir: Path) -> list[dict]:
-    media: list[dict] = []
-    used_ids: set = set()
-    clips = local_clips()
-    for index, scene in enumerate(scenes):
-        if scene.get("animation") == "wu_wei_river":
-            media.append({"type": "wu_wei_river"})
-            continue
-        image_path = build_dir / f"img{index}.jpg"
-        if generate_image(scene.get("image", "cinematic abstract"), image_path):
-            media.append({"type": "image", "path": image_path})
-            continue
-        clip_path = build_dir / f"raw{index}.mp4"
-        keywords = scene.get("keywords") or ["city"]
-        if fetch_clip(keywords, clip_path, used_ids):
-            media.append({"type": "video", "path": clip_path})
-        elif clips:
-            media.append({"type": "video", "path": clips[index % len(clips)]})
-        elif media and "path" in media[-1]:
-            media.append(dict(media[-1]))
-        else:
-            placeholder = make_placeholder(build_dir / f"ph{index}.jpg",
-                                           scene.get("image", ""), 1024, 1536)
-            media.append({"type": "image", "path": placeholder})
-    return media
 
 
 def build_shorts(
@@ -107,7 +80,7 @@ def build_shorts(
     log.info("shorts job #%s: %.1fs of narration", job_id, track.duration)
 
     # 2. Visuals
-    media = _scene_media(scenes, build_dir)
+    media = []
 
     # 3. Captions and labels from the real sentence timings
     captions: list[tuple[float, float, str]] = []
@@ -115,9 +88,8 @@ def build_shorts(
     for index, scene in enumerate(scenes):
         tag = f"scene{index}"
         scene_timings = track.timings_for(tag)
-        if media[index]["type"] == "wu_wei_river":
-            start, _ = track.span(tag) or (0.0, track.duration)
-            media[index]["starts"] = [timing.start - start for timing in scene_timings]
+        start, _ = track.span(tag) or (0.0, track.duration)
+        media.append(scene_plan(scene, scene_timings, start, index, category))
         captions.extend(
             align_caption(scene.get("caption") or scene.get("say") or scene["spoken_text"], scene_timings)
         )
@@ -150,9 +122,9 @@ def build_shorts(
     # 5. Thumbnail (best effort)
     thumb = None
     try:
-        first = media[0]["path"] if media and media[0]["type"] == "image" else None
+        first = build_dir / "seg0.mp4"
         thumb = thumbnails.make_thumbnail(
-            Path(first) if first else None,
+            first,
             script.get("title", "Power Codex"),
             config.OUTPUT_DIR / f"shorts_{job_id}.jpg",
             channel=config.CHANNEL_NAME,

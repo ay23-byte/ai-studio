@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from studio.logs import get_logger
+from studio.media.animation import ANIMATIONS
 
 log = get_logger(__name__)
 
@@ -62,7 +63,7 @@ def validate_shorts_script(script: Any) -> dict[str, Any]:
             continue
         scenes.append({
             "say": say,
-            **({"animation": "wu_wei_river"} if raw.get("animation") == "wu_wei_river" else {}),
+            **({"animation": raw["animation"]} if raw.get("animation") in ANIMATIONS else {}),
             **({"spoken_text": spoken} if spoken else {}),
             "caption": caption,
             "label": _as_text(raw.get("label"))[:24],
@@ -119,6 +120,7 @@ def validate_longform_script(script: Any) -> dict[str, Any]:
         sections.append({
             "title": _as_text(raw.get("title")) or f"Section {len(sections) + 1}",
             "narration": narration,
+            **({"animation": raw["animation"]} if raw.get("animation") in ANIMATIONS else {}),
             **({"spoken_text": spoken} if spoken else {}),
             "visuals": [str(item) for item in _as_list(raw.get("visuals"))][:6],
             "image": _as_text(raw.get("image")) or "cinematic abstract concept",

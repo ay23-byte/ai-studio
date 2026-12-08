@@ -7,7 +7,6 @@ model, network or GPU is required.
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
 import pytest
 
@@ -44,19 +43,6 @@ SCRIPT = {
 @SLOW
 @requires_ffmpeg
 def test_build_shorts_end_to_end(temp_config, monkeypatch, tmp_path):
-    background = temp_config / "bg.jpg"
-    ffmpeg.run(["-f", "lavfi", "-i", "color=c=0x0a1a3a:s=1024x1536",
-                "-frames:v", "1", background])
-
-    import studio.pipeline.shorts as shorts
-
-    monkeypatch.setattr(
-        shorts, "generate_image",
-        lambda prompt, path: (Path(path).write_bytes(background.read_bytes()), True)[1],
-    )
-    monkeypatch.setattr(shorts, "fetch_clip", lambda *args, **kwargs: False)
-    monkeypatch.setattr(shorts, "pick_music", lambda: None)
-
     output = build_shorts(SCRIPT, 4242, build_dir=tmp_path / "build",
                           engine="silent", profile="fast")
 
@@ -70,15 +56,25 @@ def test_build_shorts_end_to_end(temp_config, monkeypatch, tmp_path):
 @requires_ffmpeg
 def test_wu_wei_renders_without_external_media(temp_config, tmp_path, monkeypatch):
     from studio.content.demo_scripts import river_pilot
-    from studio.pipeline import shorts
     from studio.validation import validate_shorts_script
 
-    def unexpected_media(*args):
-        pytest.fail("The river pilot requested external media")
-
-    monkeypatch.setattr(shorts, "generate_image", unexpected_media)
-    monkeypatch.setattr(shorts, "fetch_clip", unexpected_media)
     script = validate_shorts_script(river_pilot("hindi"))
     output = build_shorts(script, 42, build_dir=tmp_path / "river", engine="silent")
     assert ffmpeg.duration(output) > 5
     assert "Socho" in (tmp_path / "river" / "subs.ass").read_text(encoding="utf-8")
+
+
+@SLOW
+@requires_ffmpeg
+def test_longform_animates_legacy_sections(temp_config, tmp_path):
+    from studio.pipeline.longform import build_longform
+
+    script = {"title": "A choice", "language": "english", "sections": [
+        {"title": "Choices", "narration": "We have a choice. We can follow either path."},
+        {"title": "Trade-offs", "narration": "Balance those options before deciding."},
+    ]}
+    build_dir = tmp_path / "wide"
+    output = build_longform(script, 43, build_dir=build_dir, engine="silent")
+    assert ffmpeg.duration(output) > 2
+    assert ffmpeg.image_size(build_dir / "lseg0.mp4") == (1920, 1080)
+    assert (build_dir / "lseg1.mp4").is_file()
