@@ -31,9 +31,11 @@ def shorts_script() -> dict:
         "hook": "Paise ghat rahe hain",
         "category": "finance",
         "scenes": [
-            {"say": "Kya aapne kabhi socha hai ki paise ki value kyun ghat jaati hai?",
+            {"spoken_text": "क्या आपने कभी सोचा है कि पैसे की वैल्यू क्यों घट जाती है?",
+             "say": "Kya aapne kabhi socha hai ki paise ki value kyun ghat jaati hai?",
              "caption": "Kya aapne kabhi socha hai ki paise ki value kyun ghat jaati hai?"},
-            {"say": "Aaj ek samosa das rupaye ka hai aur kal pandrah ka ho sakta hai.",
+            {"spoken_text": "आज एक समोसा दस रुपये का है और कल पंद्रह का हो सकता है।",
+             "say": "Aaj ek samosa das rupaye ka hai aur kal pandrah ka ho sakta hai.",
              "caption": "Aaj ek samosa 10 rupaye ka hai."},
         ],
     }
@@ -147,8 +149,8 @@ def test_longform_generation(monkeypatch):
         "description": "desc",
         "tags": ["finance"],
         "sections": [
-            {"title": "Start", "narration": "Pehla hissa bahut lamba hai. " * 20},
-            {"title": "End", "narration": "Doosra hissa bhi lamba hai. " * 20},
+            {"title": "Start", "spoken_text": "पहला हिस्सा बहुत लंबा है। " * 20, "narration": "Pehla hissa bahut lamba hai. " * 20},
+            {"title": "End", "spoken_text": "दूसरा हिस्सा भी लंबा है। " * 20, "narration": "Doosra hissa bhi lamba hai. " * 20},
         ],
     }
     monkeypatch.setattr(
@@ -241,3 +243,26 @@ def test_configured_models_dedupes_and_strips(monkeypatch):
 def test_retired_default_model_is_gone():
     """Guard against re-pinning a model Google has already withdrawn."""
     assert config.GEMINI_MODEL != "gemini-2.0-flash"
+
+
+def test_generated_hindi_retries_unresolved_roman_speech(monkeypatch):
+    fixed = shorts_script()
+    fixed["scenes"][0].update(caption="Use bolo ki ye app use kare.",
+                              spoken_text="उसे बोलो कि ये ऐप यूज़ करे।")
+    broken = shorts_script()
+    broken["scenes"][0]["spoken_text"] = "use बोलो कि ये ऐप use करे।"
+    replies = iter([broken, fixed])
+    monkeypatch.setattr(script_engine, "_ask_gemini", lambda prompt: json.dumps(next(replies)))
+    scene = script_engine.generate_shorts_script("Apps")["scenes"][0]
+    assert scene["spoken_text"] == "उसे बोलो कि ये ऐप यूज़ करे।"
+    assert scene["caption"] == "Use bolo ki ye app use kare."
+
+
+def test_generated_english_can_say_use(monkeypatch):
+    script = shorts_script()
+    for scene in script["scenes"]:
+        scene["spoken_text"] = "You can use this app."
+    monkeypatch.setattr(script_engine, "_ask_gemini", lambda prompt: json.dumps(script))
+    result = script_engine.generate_shorts_script("Apps", language="english")
+    assert result["language"] == "english"
+    assert result["scenes"][0]["spoken_text"] == "You can use this app."

@@ -120,7 +120,7 @@ def build_topic(
         title = topic.get("title") or topic.get("topic", "")
         category = topic.get("category", "finance")
         generate = generate_shorts_script if fmt == "shorts" else generate_longform_script
-        script = generate(title, category)
+        script = generate(title, category, language=topic.get("language", "hindi"))
 
     language = topic.get("language", "hindi")
     category = topic.get("category", "finance")

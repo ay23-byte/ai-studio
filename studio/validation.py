@@ -52,6 +52,8 @@ def validate_shorts_script(script: Any) -> dict[str, Any]:
             log.warning("dropping scene %d: expected object, got %s", index, type(raw).__name__)
             continue
         say = _as_text(raw.get("say")) or _as_text(raw.get("narration"))
+        spoken = _as_text(raw.get("spoken_text"))
+        say = say or spoken
         caption = _as_text(raw.get("caption")) or say
         if not say and caption:
             say = caption
@@ -60,6 +62,7 @@ def validate_shorts_script(script: Any) -> dict[str, Any]:
             continue
         scenes.append({
             "say": say,
+            **({"spoken_text": spoken} if spoken else {}),
             "caption": caption,
             "label": _as_text(raw.get("label"))[:24],
             "image": _as_text(raw.get("image")) or "cinematic abstract concept",
@@ -107,12 +110,15 @@ def validate_longform_script(script: Any) -> dict[str, Any]:
             log.warning("dropping section %d: expected object", index)
             continue
         narration = _as_text(raw.get("narration")) or _as_text(raw.get("text"))
+        spoken = _as_text(raw.get("spoken_text"))
+        narration = narration or spoken
         if not narration:
             log.warning("dropping section %d: empty narration", index)
             continue
         sections.append({
             "title": _as_text(raw.get("title")) or f"Section {len(sections) + 1}",
             "narration": narration,
+            **({"spoken_text": spoken} if spoken else {}),
             "visuals": [str(item) for item in _as_list(raw.get("visuals"))][:6],
             "image": _as_text(raw.get("image")) or "cinematic abstract concept",
             "keywords": _normalise_keywords(raw.get("keywords")),

@@ -96,3 +96,15 @@ def test_make_ass_longform_adds_section_titles(tmp_path):
     assert "Style: Lower," in content
     assert "Narration" in content
     assert "PlayResX: 1920" in content
+
+
+def test_longform_displays_original_caption_for_spoken_text(tmp_path):
+    from studio.voice.types import Timing
+
+    out = make_ass_longform(
+        [Timing(0, 3, "उसे बोलो कि ये ऐप यूज़ करे।", "sec0")],
+        section_captions={"sec0": "Use bolo ki ye app use kare."},
+        path=tmp_path / "spoken.ass", total=3,
+    ).read_text(encoding="utf-8")
+    assert "Use bolo ki" in out
+    assert "उसे" not in out

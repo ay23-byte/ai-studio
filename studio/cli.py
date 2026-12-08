@@ -42,7 +42,7 @@ def cmd_shorts(args: argparse.Namespace) -> int:
         log.info("using built-in demo script")
     else:
         log.info("generating Shorts script for: %s", args.topic)
-        script = generate_shorts_script(args.topic, args.category)
+        script = generate_shorts_script(args.topic, args.category, language=args.language)
     script.setdefault("language", args.language)
 
     vid = save_video(

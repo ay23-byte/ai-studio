@@ -81,7 +81,7 @@ def build_shorts(
     build_dir = Path(build_dir or (config.BUILD_DIR / f"job_{job_id}"))
     build_dir.mkdir(parents=True, exist_ok=True)
 
-    scenes = [s for s in script.get("scenes", []) if s.get("say") or s.get("caption")]
+    scenes = [s for s in script.get("scenes", []) if s.get("spoken_text") or s.get("say") or s.get("caption")]
     if not scenes:
         raise ValueError("Script has no scenes with text")
     category = script.get("category", "")
@@ -89,7 +89,7 @@ def build_shorts(
 
     # 1. Voice — one chunk per scene, so span timings map exactly to visuals.
     chunks = [
-        SpeechChunk(scene.get("say") or scene.get("caption", ""), f"scene{i}")
+        SpeechChunk(scene.get("spoken_text") or scene.get("say") or scene.get("caption", ""), f"scene{i}")
         for i, scene in enumerate(scenes)
     ]
     track = synthesize(
@@ -113,7 +113,7 @@ def build_shorts(
         tag = f"scene{index}"
         scene_timings = track.timings_for(tag)
         captions.extend(
-            align_caption(scene.get("caption") or scene.get("say", ""), scene_timings)
+            align_caption(scene.get("caption") or scene.get("say") or scene["spoken_text"], scene_timings)
         )
         label = scene.get("label", "")
         if label and scene_timings:

@@ -163,6 +163,11 @@ def normalize_text(text: str, language: str = "hi", *, expand_numbers_flag: bool
         para = _MULTI_SPACE.sub(" ", para).strip()
         if not para:
             continue
+        if language_code(language) == "hi":
+            # Conservative cues for older scripts and direct voice previews.
+            # More ambiguous lines can supply an explicit spoken_text.
+            para = re.sub(r"\buse(?=\s+(?:karo|kare|karen|karna|karke|kiya)\b)", "यूज़", para, flags=re.I)
+            para = re.sub(r"\buse(?=\s+(?:bolo|batao|kal\s+dekha|dekha)\b)", "उसे", para, flags=re.I)
         para = _replace_symbols(para, language)
         if expand_numbers_flag:
             para = _expand_numbers(para, language)

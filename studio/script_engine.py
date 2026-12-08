@@ -16,6 +16,7 @@ returns 404 on every request, and retrying the same id can never succeed.
 from __future__ import annotations
 
 import json
+import re
 
 import requests
 
@@ -23,14 +24,22 @@ from studio import config
 from studio.logs import get_logger
 from studio.resilience import RetryExhausted, retry_call
 from studio.validation import validate_longform_script, validate_shorts_script
+from studio.voice.types import language_code
 
 log = get_logger(__name__)
 
-SHORTS_PROMPT = """Write ONE Shorts script for a Hindi/Hinglish YouTube channel about: "{topic}" (category: {category})
+HINDI_SPEECH = (
+    "Write spoken_text in spoken Devanagari, spelling loanwords and numbers as heard. "
+    "Resolve each word in context: 'Use bolo ki ye app use kare' becomes "
+    "'उसे बोलो कि ये ऐप यूज़ करे।' English noun 'use' sounds like यूस. "
+    "Keep meaning, names and sentence order identical to the display text."
+)
+
+SHORTS_PROMPT = """Write ONE Shorts script for a {language} YouTube channel about: "{topic}" (category: {category})
 
 RULES:
-- "say": Devanagari Hindi only, no English letters or digits, spell numbers in words
-- "caption": Roman Hinglish, same number of sentences as "say"
+- "spoken_text": {speech_rule}
+- "caption": {display_language}, same sentence count as spoken_text
 - 5-6 scenes, 10-22 spoken words per scene, 70-110 total words
 - Finance topics: education only, no advice, no company names, no promised returns
 - Last scene: disclaimer + follow call to action
@@ -39,21 +48,21 @@ RULES:
 - "keywords": 1-2 English stock footage words
 
 Return ONLY valid JSON:
-{{"title":"Roman Hinglish title max 80 chars","hook":"Roman hook question max 50 chars","category":"{category}","scenes":[{{"say":"...","caption":"...","label":"...","image":"...","keywords":["..."]}}]}}"""
+{{"title":"{display_language} title max 80 chars","hook":"{display_language} hook question max 50 chars","category":"{category}","scenes":[{{"spoken_text":"...","caption":"...","label":"...","image":"...","keywords":["..."]}}]}}"""
 
-LONGFORM_PROMPT = """Write ONE long-form script for a Hindi/Hinglish YouTube channel about: "{topic}"
+LONGFORM_PROMPT = """Write ONE long-form script for a {language} YouTube channel about: "{topic}"
 Category: {category}, Target: {duration_min}-{duration_max} minutes, Language: {language}
 
 Structure: Hook (30s) > Intro (1min) > 3-5 Main Sections (2-3min each) > Summary (1min) > CTA (30s)
 
-Each section needs: "title", "narration" (natural spoken Hinglish), "visuals" (3-5 descriptions),
+Each section needs: "title", "narration" (viewer text in {display_language}), "spoken_text" ({speech_rule}), "visuals" (3-5 descriptions),
 "image" (AI image prompt, no text/faces/logos), "keywords" (2-3 stock footage words)
 
 Finance: education only, no investment advice, no company names, no promised returns.
 Sound like a real person speaking, not an essay.
 
 Return ONLY valid JSON:
-{{"title":"...","description":"100 word SEO description","tags":["..."],"hook":"...","category":"{category}","format":"longform","sections":[{{"title":"...","narration":"...","visuals":["..."],"image":"...","keywords":["..."]}}]}}"""
+{{"title":"...","description":"100 word SEO description","tags":["..."],"hook":"...","category":"{category}","format":"longform","sections":[{{"title":"...","narration":"...","spoken_text":"...","visuals":["..."],"image":"...","keywords":["..."]}}]}}"""
 
 RETRYABLE_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
 
@@ -102,7 +111,7 @@ def _post(model: str, prompt: str) -> str:
         headers={"x-goog-api-key": config.GEMINI_API_KEY, "Content-Type": "application/json"},
         json={
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.85, "maxOutputTokens": 4096},
+            "generationConfig": {"temperature": 0.85, "maxOutputTokens": 8192},
         },
         timeout=min(120.0, max(10.0, float(config.GEMINI_REQUEST_TIMEOUT))),
     )
@@ -175,27 +184,45 @@ def _parse(text: str) -> dict:
     return parsed
 
 
-def _ask_json(prompt: str, *, label: str = "script") -> dict:
+def _ask_json(prompt: str, *, label: str = "script", hindi_items: str = "") -> dict:
     """Ask for JSON, re-prompting once if the model wrapped it in prose."""
     last_error: Exception | None = None
     for attempt in range(2):
         raw = _ask_gemini(prompt)
         try:
-            return _parse(raw)
+            script = _parse(raw)
+            items = script.get(hindi_items) if hindi_items else None
+            if isinstance(items, list):
+                for item in items:
+                    if not isinstance(item, dict):
+                        continue
+                    spoken = item.get("spoken_text")
+                    if not isinstance(spoken, str) or not re.search(r"[अ-ह]", spoken) or re.search(r"[A-Za-z]", spoken):
+                        raise ValueError("Each Hindi entry needs spoken_text fully written in Devanagari")
+            return script
         except (ValueError, json.JSONDecodeError) as exc:
             last_error = exc
             log.warning("%s: invalid JSON (attempt %d/2): %s", label, attempt + 1, exc)
             prompt = (
-                prompt + "\n\nIMPORTANT: your previous answer was not valid JSON. "
+                prompt + "\n\nIMPORTANT: correct this issue with the previous answer: " + str(exc) + ". "
                 "Reply with ONLY the JSON object, no prose, no code fences."
             )
-    raise GeminiError(f"{label}: Gemini returned invalid JSON twice ({last_error})")
+    raise GeminiError(f"{label}: Gemini returned invalid JSON or speech text twice ({last_error})")
 
 
-def generate_shorts_script(topic: str, category: str = "finance") -> dict:
+def _script_language(language: str) -> dict[str, str]:
+    if language_code(language) == "hi":
+        return dict(language="Hindi/Hinglish", display_language="Roman Hinglish", speech_rule=HINDI_SPEECH)
+    return dict(language=language, display_language=language,
+                speech_rule=f"Use natural spoken {language} with numbers written as words.")
+
+
+def generate_shorts_script(topic: str, category: str = "finance", language: str = "hindi") -> dict:
     script = _ask_json(
-        SHORTS_PROMPT.format(topic=topic, category=category), label="shorts script"
+        SHORTS_PROMPT.format(topic=topic, category=category, **_script_language(language)), label="shorts script",
+        hindi_items="scenes" if language_code(language) == "hi" else "",
     )
+    script["language"] = language
     return validate_shorts_script(script)
 
 
@@ -209,10 +236,12 @@ def generate_longform_script(
     script = _ask_json(
         LONGFORM_PROMPT.format(
             topic=topic, category=category,
-            duration_min=duration_min, duration_max=duration_max, language=language,
+            duration_min=duration_min, duration_max=duration_max, **_script_language(language),
         ),
         label="long-form script",
+        hindi_items="sections" if language_code(language) == "hi" else "",
     )
+    script["language"] = language
     return validate_longform_script(script)
 
 

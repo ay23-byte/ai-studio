@@ -624,6 +624,7 @@
       {
         "scene": 4,
         "say": "Marx use-value और exchange-value में भी फर्क करता है—किसी चीज़ का उपयोग और उसका बाज़ार में विनिमय।",
+        "spoken_text": "मार्क्स यूस-वैल्यू और एक्सचेंज-वैल्यू में भी फ़र्क करता है—किसी चीज़ का उपयोग और उसका बाज़ार में विनिमय।",
         "caption": "Marx use-value aur exchange-value mein bhi farq karta hai—kisi cheez ka upyog aur uska bazaar mein vinimay.",
         "label": "Do tarah ki value",
         "image": "A useful cup beside a price tag, both clearly distinguished"
@@ -751,6 +752,7 @@
       {
         "scene": 1,
         "say": "Marx ka famous point tha: duniya ko samajhna kaafi nahi; use badalne ki koshish bhi zaroori hai.",
+        "spoken_text": "मार्क्स का फ़ेमस पॉइंट था: दुनिया को समझना काफ़ी नहीं; उसे बदलने की कोशिश भी ज़रूरी है।",
         "caption": "Samjho bhi, badlo bhi",
         "label": "Hook",
         "image": "Philosopher watching a changing city, cinematic"
@@ -853,6 +855,7 @@
       {
         "scene": 5,
         "say": "Nietzsche ke liye challenge tha: kya tum apni life ko itna own kar sakte ho ki use reject na karo?",
+        "spoken_text": "नीत्शे के लिए चैलेंज था: क्या तुम अपनी लाइफ़ को इतना ओन कर सकते हो कि उसे रिजेक्ट ना करो?",
         "caption": "Apni life own karo",
         "label": "Challenge",
         "image": "Person looking into a mirror, steady expression"
@@ -1001,6 +1004,7 @@
       {
         "scene": 5,
         "say": "Nietzsche ke is concept ko baad mein political movements ne distort karke apne agendas ke liye use kiya.",
+        "spoken_text": "नीत्शे के इस कॉन्सेप्ट को बाद में पॉलिटिकल मूवमेंट्स ने डिस्टॉर्ट करके अपने एजेंडाज़ के लिए यूज़ किया।",
         "caption": "Idea ko distort bhi kiya gaya",
         "label": "Context",
         "image": "Old philosophical text beside blurred political posters"
@@ -1121,6 +1125,7 @@
       {
         "scene": 1,
         "say": "Nietzsche ka thought experiment poochta hai: agar tumhari life repeat ho, kya tum use haan keh paoge?",
+        "spoken_text": "नीत्शे का थॉट एक्सपेरिमेंट पूछता है: अगर तुम्हारी लाइफ़ रिपीट हो, क्या तुम उसे हाँ कह पाओगे?",
         "caption": "Kya tum haan kahoge?",
         "label": "Hook",
         "image": "Endless circular road beneath a starry sky"
@@ -1565,6 +1570,7 @@
       {
         "scene": 1,
         "say": "Roman philosopher Seneca ne likha: waqt ki kami se zyada, use be-sochi samjhi tarah kharch karna problem ho sakta hai.",
+        "spoken_text": "रोमन फ़िलॉसफ़र सेनेका ने लिखा: वक़्त की कमी से ज़्यादा, उसे बे-सोची-समझी तरह ख़र्च करना प्रॉब्लम हो सकता है।",
         "caption": "Waqt kahan kharch ho raha hai?",
         "label": "Hook",
         "image": "Hourglass beside a busy city clock"
@@ -1607,6 +1613,7 @@
       {
         "scene": 7,
         "say": "Seneca ka idea guilt paida karne ke liye nahi, apni priorities ko honestly dekhne ke liye use karo.",
+        "spoken_text": "सेनेका का आइडिया गिल्ट पैदा करने के लिए नहीं, अपनी प्रायॉरिटीज़ को ऑनेस्टली देखने के लिए यूज़ करो।",
         "caption": "Guilt nahi, clarity",
         "label": "Limit",
         "image": "Person calmly rewriting a short priority list"
@@ -3126,6 +3133,7 @@
       {
         "scene": 2,
         "say": "Arendt ne yeh phrase Adolf Eichmann ke trial par likhte hue use kiya.",
+        "spoken_text": "आरेंट ने यह फ़्रेज़ एडॉल्फ़ आइख़मान के ट्रायल पर लिखते हुए यूज़ किया।",
         "caption": "Eichmann trial ka context",
         "label": "Context",
         "image": "Historical courtroom represented respectfully, archival style"
@@ -3489,6 +3497,7 @@
       {
         "scene": 1,
         "say": "Wittgenstein ke later philosophy mein language ka meaning aksar uske use se juda hota hai.",
+        "spoken_text": "विट्गेंश्टाइन की लेटर फ़िलॉसफ़ी में लैंग्वेज का मीनिंग अक्सर उसके यूस से जुड़ा होता है।",
         "caption": "Meaning, use mein?",
         "label": "Hook",
         "image": "Wittgenstein portrait beside handwritten words"
@@ -3538,6 +3547,7 @@
       {
         "scene": 8,
         "say": "Wittgenstein ka sawaal hai: is situation mein yeh word use karke log kar kya rahe hain?",
+        "spoken_text": "विट्गेंश्टाइन का सवाल है: इस सिचुएशन में यह वर्ड यूज़ करके लोग कर क्या रहे हैं?",
         "caption": "Word yahan kya kar raha hai?",
         "label": "Takeaway",
         "image": "Person examining a word in a real conversation"
@@ -3908,6 +3918,7 @@
       {
         "scene": 8,
         "say": "Vivekananda ka ek thoughtful sawaal: apni potential ko sirf apne liye nahi, doosron ke bhale ke liye kaise use karun?",
+        "spoken_text": "विवेकानंद का एक थॉटफ़ुल सवाल: अपनी पोटेंशियल को सिर्फ़ अपने लिए नहीं, दूसरों के भले के लिए कैसे यूज़ करूँ?",
         "caption": "Potential se seva tak",
         "label": "Takeaway",
         "image": "Person using their skills to support a community project"
@@ -4338,6 +4349,7 @@
       {
         "scene": 6,
         "say": "Is approach ko bina evidence ke sab baaton ko mix karne ke liye use karna uska careful point kho dega.",
+        "spoken_text": "इस अप्रोच को बिना एविडेंस के सब बातों को मिक्स करने के लिए यूज़ करना उसका केयरफ़ुल पॉइंट खो देगा।",
         "caption": "Evidence phir bhi zaroori",
         "label": "Limit",
         "image": "Open book beside a balanced evidence chart"
@@ -4627,6 +4639,7 @@
       {
         "scene": 5,
         "say": "Sirf force use karna hidden risks miss kar sakta hai; sirf tricks trust ko damage kar sakti hain.",
+        "spoken_text": "सिर्फ़ फ़ोर्स यूज़ करना हिडन रिस्क्स मिस कर सकता है; सिर्फ़ ट्रिक्स ट्रस्ट को डैमेज कर सकती हैं।",
         "caption": "Force aur tricks dono ke risks",
         "label": "Nuance",
         "image": "Balance scale showing strength and strategy"
@@ -5191,6 +5204,7 @@
       {
         "scene": 1,
         "say": "Agar kisi problem ko samajh liya, par use badalne ki koshish hi na ki—kya kaam adhoora reh gaya?",
+        "spoken_text": "अगर किसी प्रॉब्लम को समझ लिया, पर उसे बदलने की कोशिश ही ना की—क्या काम अधूरा रह गया?",
         "caption": "Samajhna kaafi hai?",
         "label": "Hook",
         "image": "Person studying a social problem while a community works to address it"
@@ -5448,6 +5462,7 @@
       {
         "scene": 6,
         "say": "Scholars Nietzsche ke writings aur unki baad ki political use ke relation par debate karte hain.",
+        "spoken_text": "स्कॉलर्स नीत्शे की राइटिंग्स और उनकी बाद की पॉलिटिकल यूस के रिलेशन पर डिबेट करते हैं।",
         "caption": "Interpretation par debate",
         "label": "Nuance",
         "image": "Researchers comparing Nietzsche texts and historical interpretations"
@@ -5797,6 +5812,7 @@
       {
         "scene": 3,
         "say": "Stoic tradition mein yeh yaad kabhi priorities aur waqt ke use par sochne ka reminder ban sakti thi.",
+        "spoken_text": "स्टोइक ट्रेडिशन में ये याद कभी प्रायॉरिटीज़ और वक़्त के यूस पर सोचने का रिमाइंडर बन सकती थी।",
         "caption": "Priorities ko dobara dekho",
         "label": "Context",
         "image": "Person reviewing a short list of what matters most"
@@ -5832,6 +5848,7 @@
       {
         "scene": 8,
         "say": "Memento Mori ka sawaal: apne limited waqt ko kis cheez ke liye use karna chahte ho?",
+        "spoken_text": "मेमेंटो मोरी का सवाल: अपने लिमिटेड वक़्त को किस चीज़ के लिए यूज़ करना चाहते हो?",
         "caption": "Waqt kis cheez ko dena hai?",
         "label": "Takeaway",
         "image": "Person writing a meaningful priority in a journal"
@@ -6012,6 +6029,7 @@
       {
         "scene": 2,
         "say": "Seneca ke essay On the Shortness of Life mein sawaal hai: hum apne limited waqt ka use kaise karte hain?",
+        "spoken_text": "सेनेका के एसे ऑन द शॉर्टनेस ऑफ़ लाइफ़ में सवाल है: हम अपने लिमिटेड वक़्त का यूस कैसे करते हैं?",
         "caption": "Waqt ka use kaise karte ho?",
         "label": "Context",
         "image": "Seneca's writing beside a modern planner and clock"
@@ -6403,6 +6421,7 @@
       {
         "scene": 5,
         "say": "Unka focus yeh bhi tha ki insaan apni rational capacities ko meaningful activity mein kaise use karta hai.",
+        "spoken_text": "उनका फ़ोकस ये भी था कि इंसान अपनी रैशनल कैपैसिटीज़ को मीनिंगफ़ुल ऐक्टिविटी में कैसे यूज़ करता है।",
         "caption": "Apni capacities ka use",
         "label": "Practice",
         "image": "Person using their skill to do careful and meaningful work"
@@ -6974,6 +6993,7 @@
       {
         "scene": 2,
         "say": "Immanuel Kant ka Formula of Humanity kehta hai: insaan ko kabhi sirf ek tool ya means ki tarah use mat karo.",
+        "spoken_text": "इमानुएल कांट का फ़ॉर्मूला ऑफ़ ह्यूमैनिटी कहता है: इंसान को कभी सिर्फ़ एक टूल या मीन्स की तरह यूज़ मत करो।",
         "caption": "Insaan ko tool mat banao",
         "label": "Core principle",
         "image": "Kant's philosophical quill writing 'Ends in Themselves' on parchment"
@@ -7492,6 +7512,7 @@
       {
         "scene": 2,
         "say": "Foucault ne Bentham ke Panopticon prison design ko modern surveillance aur discipline samajhne ke metaphor ke roop mein use kiya.",
+        "spoken_text": "फ़ूको ने बेंथम के पैनॉप्टिकॉन प्रिज़न डिज़ाइन को मॉडर्न सर्वेलंस और डिसिप्लिन समझने के मेटाफ़र के रूप में यूज़ किया।",
         "caption": "Panopticon: surveillance ka metaphor",
         "label": "Context",
         "image": "Panopticon-inspired circular prison structure seen from above"
@@ -7566,6 +7587,7 @@
       {
         "scene": 2,
         "say": "Hannah Arendt ne Adolf Eichmann ke trial par likhte hue Banality of Evil ka phrase use kiya.",
+        "spoken_text": "हाना आरेंट ने एडॉल्फ़ आइख़मान के ट्रायल पर लिखते हुए बैनैलिटी ऑफ़ ईविल का फ़्रेज़ यूज़ किया।",
         "caption": "Eichmann trial ka context",
         "label": "Context",
         "image": "Historical courtroom represented respectfully in archival style"
@@ -7950,6 +7972,7 @@
       {
         "scene": 4,
         "say": "Shared practices humein words use karna aur samajhna sikhati hain, jaise feelings ko describe karne wale words.",
+        "spoken_text": "शेयर्ड प्रैक्टिसेज़ हमें वर्ड्स यूज़ करना और समझना सिखाती हैं, जैसे फ़ीलिंग्स को डिस्क्राइब करने वाले वर्ड्स।",
         "caption": "Shared practice se meaning",
         "label": "Context",
         "image": "People learning and using words in a conversation"
@@ -7978,6 +8001,7 @@
       {
         "scene": 8,
         "say": "Sawaal poochho: is word ka meaning kya hai, aur hum use sahi context mein kaise seekhte hain?",
+        "spoken_text": "सवाल पूछो: इस वर्ड का मीनिंग क्या है, और हम उसे सही कॉन्टेक्स्ट में कैसे सीखते हैं?",
         "caption": "Word ka meaning kaise seekha?",
         "label": "Takeaway",
         "image": "Person examining how a word is used in conversation"
@@ -8350,6 +8374,7 @@
       {
         "scene": 8,
         "say": "Vivekananda ka thoughtful sawaal: apni capacity ko sirf apne liye nahi, doosron ki bhalai ke liye kaise use karun?",
+        "spoken_text": "विवेकानंद का थॉटफ़ुल सवाल: अपनी कैपैसिटी को सिर्फ़ अपने लिए नहीं, दूसरों की भलाई के लिए कैसे यूज़ करूँ?",
         "caption": "Potential se seva tak",
         "label": "Takeaway",
         "image": "A skilled person contributing to a community project"
