@@ -7,9 +7,23 @@ from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 
 from studio.media.frames import encode_frames
+from studio.media.tabletop import INSTRUMENTS, desk, place, smooth, stage_size
 
-KINDS = ("person", "coin", "note", "samosa", "tag", "book", "card", "plant", "stone")
-SLOTS = [(x, y) for y in (124, 222, 323) for x in (87, 240, 393)]
+KINDS = (
+    "person",
+    "coin",
+    "note",
+    "samosa",
+    "tag",
+    "book",
+    "card",
+    "plant",
+    "stone",
+    "map",
+    "hourglass",
+    "compass",
+    "threads",
+)
 
 
 def valid_board(board, count):
@@ -141,29 +155,88 @@ def _prop(d, obj, x, y):
         )
 
 
+def _legacy_prop(kind, u):
+    prop = Image.new("RGBA", (144, 144))
+    d = ImageDraw.Draw(prop)
+    _prop(d, {"kind": kind}, 72, 72)
+    if kind == "coin":
+        for r in (16, 19):
+            d.ellipse((72 - r, 72 - r, 72 + r, 72 + r), outline="#b38045", width=1)
+        for i in range(24):
+            angle = i * math.tau / 24
+            d.line(
+                [(72 + r * math.cos(angle), 72 + r * math.sin(angle)) for r in (20, 22)],
+                fill="#ffe1a1",
+            )
+        # Foreshorten the face while the coin rolls onto the table.
+        width = max(10, round(144 * abs(math.cos(math.pi * (1 - smooth(u))))))
+        face = prop.resize((width, 144), Image.Resampling.LANCZOS)
+        prop = Image.new("RGBA", (144, 144))
+        prop.paste(face, ((144 - width) // 2, 0))
+    elif kind == "samosa":
+        for strand in range(2):
+            phase = (u * 1.5 + strand * 0.5) % 1
+            pts = [
+                (61 + strand * 16 + 3 * math.sin(phase * 5 + n / 4), 41 - phase * 11 - n)
+                for n in range(14)
+            ]
+            d.line(pts, fill=(255, 234, 202, round(90 * math.sin(math.pi * phase))), width=2)
+    elif kind in {"plant", "tag", "note", "card", "person"}:
+        angle = 9 * math.exp(-5 * u) * math.cos(8 * u)
+        prop = prop.rotate(angle, Image.Resampling.BICUBIC, center=(72, 92))
+    return prop
+
+
 def render_storyboard(path, target, duration, plan):
     board, starts = plan["board"], plan["starts"]
-    w, h = 480, 854
-    backdrop = Image.new("RGB", (w, h), "#244e50")
-    bg = ImageDraw.Draw(backdrop)
-    bg.rounded_rectangle((13, 68, 467, 397), radius=22, fill="#f6e8c9")
-    bg.rectangle((16, 364, 464, 378), fill="#d49d69")
-    bg.rectangle((16, 378, 464, 385), fill="#ad7650")
+    w, h = stage_size(target)
+
+    def layout(beat, obj):
+        row, col = divmod(obj["slot"], 3)
+        if len(beat) == 1:
+            return w * 0.5, h * (0.38 if h > w else 0.46), min(w * 1.08, h * 0.85)
+        # Preserve the planner's relative rows and columns while filling the focal area.
+        rows = [item["slot"] // 3 for item in beat]
+        columns = [item["slot"] % 3 for item in beat]
+        span = max(columns) - min(columns)
+        size = min(w * (0.94 if not span else 0.8 / span), h * 0.65 / (max(rows) - min(rows) + 1))
+        x = w * (0.5 + (col - (max(columns) + min(columns)) / 2) * (0.59 / max(1, span)))
+        y = h * (0.38 if h > w else 0.46) + (row - (max(rows) + min(rows)) / 2) * size * 0.84
+        return x, y, size
 
     def frame(t):
         i = max(0, bisect_right(starts, t) - 1)
-        previous = {obj["id"]: obj for obj in (board[i - 1] if i else plan.get("previous", []))}
+        beat = board[i]
+        prior = board[i - 1] if i else plan.get("previous", [])
+        previous = {obj["id"]: obj for obj in prior}
         end = starts[i + 1] if i + 1 < len(starts) else duration
-        u = min(1, max(0, (t - starts[i]) / max(0.01, min(0.85, (end - starts[i]) * 0.65))))
-        u = u * u * (3 - 2 * u)
-        image = backdrop.copy()
-        draw = ImageDraw.Draw(image)
-        for obj in board[i]:
-            x, y = SLOTS[obj["slot"]]
-            prior = previous.get(obj["id"])
-            px, py = SLOTS[prior["slot"]] if prior else (x, y + 16)
-            lift = 12 * math.sin(math.pi * u) if px != x else 0
-            _prop(draw, obj, px + (x - px) * u, py + (y - py) * u - lift)
+        u = max(0, min(1, (t - starts[i]) / max(0.01, end - starts[i])))
+        transition = smooth((t - starts[i]) / min(0.7, max(0.01, (end - starts[i]) * 0.4)))
+        image = desk((w, h)).copy()
+        for obj in beat:
+            x, y, size = layout(beat, obj)
+            if obj["id"] in previous and transition < 1:
+                px, py, ps = layout(prior, previous[obj["id"]])
+                x, y, size = (a + (b - a) * transition for a, b in [(px, x), (py, y), (ps, size)])
+            kind = obj["kind"]
+            if kind in INSTRUMENTS:
+                prop = INSTRUMENTS[kind](u)
+            else:
+                prop = _legacy_prop(kind, u)
+            place(image, prop, (x, y), size)
+            if label := obj.get("label"):
+                fs = max(12, min(25, round(size * 0.14)))
+                while fs > 9 and _font(fs).getlength(label) > min(w * 0.92, size):
+                    fs -= 1
+                ImageDraw.Draw(image).text(
+                    (x, y + size * 0.35),
+                    label,
+                    font=_font(fs),
+                    anchor="mt",
+                    fill="#fff1d0",
+                    stroke_width=2,
+                    stroke_fill="#312620",
+                )
         return image
 
     return encode_frames(path, (w, h), target, duration, frame)
