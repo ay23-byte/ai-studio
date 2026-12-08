@@ -5,6 +5,7 @@ import os
 
 from studio import config
 from studio.logs import get_logger
+from studio.media.animation import ANIMATIONS
 from studio.media.storyboard import KINDS, valid_board
 from studio.script_engine import GeminiError, _ask_json
 
@@ -17,7 +18,7 @@ def plan_boards(scenes, track):
         sentences = [t.text for t in track.timings_for(f"scene{i}")]
         if valid_board(scene.get("storyboard"), len(sentences)):
             boards[i] = scene["storyboard"]
-        elif sentences and scene.get("animation") != "wu_wei_river":
+        elif sentences and scene.get("animation") not in ANIMATIONS:
             missing[str(i)] = sentences
     offline = os.getenv("STUDIO_OFFLINE", "").lower() in {"1", "yes", "true"}
     if not missing or offline or not config.GEMINI_API_KEY:
@@ -32,7 +33,7 @@ def plan_boards(scenes, track):
         "Use distinct slots and ids in each arrangement. Move an object by changing its slot; "
         "repeat unchanged objects; omit objects that disappear. Depict exactly the quantities, "
         "actions and comparisons in the script. Do not invent numbers. For abstract subjects "
-        "use labelled cards or people to illustrate the particular idea. "
+        "choose a concrete action when the sentence supports one: a book turns a page, a compass settles on a bearing, a map traces a route, or an hourglass drains. Use one large focal object for close-ups. Use labels for distinctions the action cannot communicate. "
         f"Allowed kinds: {', '.join(KINDS)}. "
         'Example arrangement: [{"id":"budget","kind":"note","slot":3,"label":"Rs 20"}]. '
         "Narrated sentences: " + json.dumps(missing, ensure_ascii=False)

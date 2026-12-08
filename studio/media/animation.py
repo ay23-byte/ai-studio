@@ -7,8 +7,14 @@ from bisect import bisect_right
 from PIL import Image, ImageDraw
 
 from studio.media.frames import encode_frames
+from studio.media.tabletop import INSTRUMENTS, desk, place, stage_size
 
 RULES = {
+    "threads": r"trust|friendship|भरोसा|दोस्त|रिश्त",
+    "book": r"manuscript|book|किताब|पुस्तक|ग्रंथ",
+    "map": r"terrain|geography|map of|ज़मीन|नक्श",
+    "hourglass": r"deadline|hourglass|time limit|वक़्त|समय सीमा",
+    "compass": r"compass|bearing|direction|दिशा",
     "exchange": r"money|price|coin|inflation|stock|market|finance|paise|पैस|दाम|रुप",
     "balance": r"balance|justice|fairness|risk|trade.off|न्याय|जोखिम",
     "growth": r"grow|plant|seed|learn|habit|practice|progress|बढ़|सीख|बीज",
@@ -110,23 +116,21 @@ def render_animation(path, target, duration, plan):
         from studio.media.river import render_river
 
         return render_river(path, duration, starts, target)
-    size = (360, 640) if target[0] < target[1] else (640, 360)
-    paper = Image.new("RGB", (360, 360), "#112b37")
-    grid = ImageDraw.Draw(paper)
-    for x in range(0, 360, 16):
-        for y in range(0, 360, 16):
-            grid.point((x, y), fill="#31535c")
+    size = stage_size(target)
 
     def frame(t):
         i = max(0, bisect_right(starts, t) - 1)
-        begin = starts[i] if i else 0
         end = starts[i + 1] if i + 1 < len(starts) else duration
-        board = paper.copy()
-        _objects(
-            ImageDraw.Draw(board), motifs[i], max(0, min(1, (t - begin) / max(0.01, end - begin)))
-        )
-        canvas = Image.new("RGB", size, "#112b37")
-        canvas.paste(board, ((size[0] - 360) // 2, (size[1] - 360) // 2))
+        u = max(0, min(1, (t - starts[i]) / max(0.01, end - starts[i])))
+        motif = motifs[i]
+        if motif in INSTRUMENTS:
+            prop = INSTRUMENTS[motif](u)
+        else:
+            prop = Image.new("RGBA", (360, 360))
+            _objects(ImageDraw.Draw(prop), motif, u)
+        canvas = desk(size).copy()
+        w, h = size
+        place(canvas, prop, (w * 0.5, h * (0.39 if h > w else 0.48)), min(w * 1.13, h * 0.91))
         return canvas
 
     return encode_frames(path, size, target, duration, frame)
