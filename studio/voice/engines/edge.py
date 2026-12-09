@@ -334,6 +334,12 @@ class EdgeEngine(TTSEngine):
             + "; ".join(failures[:MAX_VOICES_TO_PROBE])
         )
 
+    def empty_segment(self, language: str) -> None:
+        code = language_code(language)
+        voice = self._resolved.pop(code, None)
+        if voice:
+            self._failed_voices.setdefault(code, set()).add(voice)
+
     def describe(self) -> dict[str, object]:
         return {
             "name": self.name,

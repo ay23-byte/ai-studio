@@ -128,3 +128,35 @@ def test_same_path_with_different_reference_audio_invalidates_cache(temp_config)
                    profile=dataclasses.replace(get_profile("natural"), trim_silence=False))
     manifest = json.loads((build/"voice"/"cache.json").read_text())
     assert len(manifest) == 2
+
+
+@requires_ffmpeg
+def test_empty_decoded_sentence_retries_and_keeps_prior_audio(temp_config, monkeypatch):
+    import wave
+
+    from studio.voice.engines.base import TTSEngine
+
+    class Voice(TTSEngine):
+        name = "test-voice"
+
+        def __init__(self):
+            self.calls = []
+            self.rotations = []
+
+        def empty_segment(self, language):
+            self.rotations.append(language)
+
+        def synth(self, text, out_path, **kwargs):
+            self.calls.append(text)
+            with wave.open(str(out_path), "wb") as wav:
+                wav.setparams((1, 2, 16000, 0, "NONE", ""))
+                sample = b"\x00\x00" * 2 if len(self.calls) == 2 else b"\x00\x24\x00\xdc"
+                wav.writeframes(sample * 4000)
+            return out_path
+
+    monkeypatch.setenv("VOICE_RETRY_DELAY", "0")
+    voice = Voice()
+    track = synthesize("पहला वाक्य। ... दूसरा वाक्य।", build_dir=temp_config, engine=voice)
+    assert len(track.timings) == 2 and track.duration > 0
+    assert voice.calls == [track.timings[0].text, track.timings[1].text, track.timings[1].text]
+    assert voice.rotations == ["hi"]

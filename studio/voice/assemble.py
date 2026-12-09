@@ -75,12 +75,13 @@ def _process_segment(
     *,
     speed: float,
     trim: bool,
+    threshold_db: int = -45,
 ) -> Path:
     """Decode, de-silence, tempo-shift and fade one sentence."""
     filters: list[str] = []
     if trim:
         de_silence = (
-            "silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:detection=peak"
+            f"silenceremove=start_periods=1:start_duration=0:start_threshold={threshold_db}dB:detection=peak"
         )
         filters.append(de_silence)
         filters.append("areverse")
@@ -247,28 +248,33 @@ def synthesize(
         def _synth_once(
             text: str = utterance.text,
             destination: Path = raw,
+            output: Path = processed,
             voice: PacingProfile = per_utterance,
-        ) -> Path:
-            return engine_obj.synth(
-                text, destination, language=language, profile=voice,
-                reference=ref_path,
-            )
-
-        def _drop_partial(
-            _attempt: int, _error: BaseException, _delay: float,
-            destination: Path = raw,
-        ) -> None:
+            speed: float = utterance.speed,
+        ) -> float:
             destination.unlink(missing_ok=True)
+            engine_obj.synth(text, destination, language=language, profile=voice, reference=ref_path)
+            trim = pacing.trim_silence and engine_obj.name != "silent"
+            with atomic_path(output) as temp:
+                _process_segment(destination, temp, speed=speed, trim=trim)
+                duration = ffmpeg.duration(temp)
+                if duration <= 0 and trim:
+                    # Quiet syllables can be lost at the normal trim threshold.
+                    _process_segment(destination, temp, speed=speed, trim=True, threshold_db=-65)
+                    duration = ffmpeg.duration(temp)
+                if duration <= 0:
+                    engine_obj.empty_segment(language)
+                    raise ValueError("decoded sentence contains no usable audio")
+            return duration
 
         try:
-            retry_call(
+            audio_duration = retry_call(
                 _synth_once,
                 attempts=attempts,
                 base_delay=float(os.getenv("VOICE_RETRY_DELAY", "2") or 2),
                 max_delay=30,
                 give_up_on=(VoiceUnavailable,),
                 label=f"{engine_obj.name} sentence {index + 1}/{len(utterances)}",
-                on_retry=_drop_partial,
             )
         except RetryExhausted as exc:
             raise RuntimeError(
@@ -276,20 +282,14 @@ def synthesize(
                 f"({engine_obj.name}) after {attempts} attempts: {exc.last_error}"
             ) from exc
 
-        # The silent engine emits pure silence: trimming would erase it.
-        trim = pacing.trim_silence and engine_obj.name != "silent"
-        _process_segment(raw, processed, speed=utterance.speed, trim=trim)
         if not cache:
             raw.unlink(missing_ok=True)
-        audio_duration = ffmpeg.duration(processed)
-        if audio_duration <= 0:
-            raise RuntimeError(f"Empty audio produced for sentence {index + 1}")
         durations.append(audio_duration)
         manifest[key] = {"file": processed.name, "duration": round(audio_duration, 4)}
+        if cache:
+            with atomic_path(manifest_path) as checkpoint:
+                checkpoint.write_text(json.dumps(manifest), encoding="utf-8")
         segment_paths.append(processed)
-
-    if cache:
-        manifest_path.write_text(json.dumps(manifest, indent=0), encoding="utf-8")
 
     final_path = voice_dir / "voice.wav"
     with atomic_path(final_path) as temp_audio:

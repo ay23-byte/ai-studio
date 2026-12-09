@@ -51,6 +51,9 @@ class TTSEngine(ABC):
     ) -> Path:
         """Synthesize ``text`` and return the written file."""
 
+    def empty_segment(self, language: str) -> None:
+        """A completed synthesis decoded to zero frames. Engines may rotate voices."""
+
     def prepare(self) -> None:
         """Optional warm-up (model loading, connection checks)."""
 
