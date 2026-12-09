@@ -214,7 +214,7 @@ def split_sentences(text: str) -> list[str]:
     tail = text[start:].strip()
     if tail:
         sentences.append(tail)
-    return [s for s in sentences if s]
+    return [s for s in sentences if any(char.isalnum() for char in s)]
 
 
 def _ensure_terminal(text: str) -> str:
