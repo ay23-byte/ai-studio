@@ -22,7 +22,7 @@ Automatic, no clicking required:
 | Event | Workflow |
 | --- | --- |
 | push to `main`, every pull request | `verify` (including a real edge-tts sample and the slow render test) |
-| daily 09:00 IST | `make-shorts` (builds; uploads only if you enable it) |
+| daily 09:00 IST | `make-shorts` (builds the next queued Short and publishes publicly on YouTube after QA) |
 | daily 12:30 IST | `watchdog` |
 | Mondays 10:30 IST | `dependency-audit` (`pip-audit`) |
 
