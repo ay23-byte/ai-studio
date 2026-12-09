@@ -424,9 +424,7 @@ the consent screen (or expect to re-authorise and rotate the secret).
 
 An `invalid_grant` occurs before YouTube receives the video, so that job remains
 queued. A separate read-scope failure while checking processing can happen
-**after** YouTube accepted an upload. The returned video ID is saved first; the
-status poll is optional, and the job is still reported as uploaded if that poll
-is unavailable. Verify the video in YouTube Studio and do not upload it again.
+**after** YouTube accepted an upload. The returned video ID is saved first; an immediate public release stays unconfirmed until its processing and visibility can be read. Verify the video in YouTube Studio and do not upload it again.
 
 ---
 
