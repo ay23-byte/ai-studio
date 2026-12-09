@@ -266,3 +266,33 @@ def test_generated_english_can_say_use(monkeypatch):
     result = script_engine.generate_shorts_script("Apps", language="english")
     assert result["language"] == "english"
     assert result["scenes"][0]["spoken_text"] == "You can use this app."
+
+
+def test_longform_keeps_script_and_retries_only_unresolved_fields(monkeypatch):
+    sections = [
+        {"spoken_text": "यह ठीक है।", "flashcards": ["keep"]},
+        {"spoken_text": "samosa महँगा हुआ।", "narration": "Samosa mehnga hua."},
+        {"narration": "Wahi sau rupaye."},
+        {"narration": "तेल महँगा हुआ।"},
+    ]
+    replies = iter([{"sections": sections}, {"2": "समोसा महँगा हुआ।", "3": "वही hundred रुपये।"},
+                    {"3": "वही सौ रुपये।"}])
+    prompts = []
+
+    def reply(prompt):
+        prompts.append(prompt)
+        return json.dumps(next(replies))
+
+    monkeypatch.setattr(script_engine, "_ask_gemini", reply)
+    result = script_engine._ask_json("write the full script", hindi_items="sections")["sections"]
+    assert result[0] == sections[0]
+    assert result[1]["narration"] == sections[1]["narration"]
+    assert [row["spoken_text"] for row in result[1:]] == ["समोसा महँगा हुआ।", "वही सौ रुपये।", "तेल महँगा हुआ।"]
+    assert "samosa महँगा" in prompts[1] and "samosa महँगा" not in prompts[2]
+
+
+def test_longform_blocks_unrepaired_speech(monkeypatch):
+    replies = iter(['{"sections":[{"narration":"Wahi daam."}]}', '{}', '{"1":"same दाम।"}'])
+    monkeypatch.setattr(script_engine, "_ask_gemini", lambda prompt: next(replies))
+    with pytest.raises(script_engine.GeminiError, match=r"section\(s\) 1"):
+        script_engine._ask_json("script", hindi_items="sections")

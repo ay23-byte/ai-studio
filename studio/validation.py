@@ -11,7 +11,6 @@ from typing import Any
 
 from studio.logs import get_logger
 from studio.media.animation import ANIMATIONS
-from studio.pipeline.flashcards import valid_cards
 
 log = get_logger(__name__)
 
@@ -40,6 +39,8 @@ def _normalise_keywords(value: Any) -> list[str]:
 
 
 def _flashcard_fields(raw):
+    from studio.pipeline.flashcards import valid_cards
+
     cues = valid_cards(raw.get("flashcards"))
     if cues or raw.get("flashcards") == []:
         return {"flashcards": cues}
