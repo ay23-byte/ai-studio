@@ -194,7 +194,7 @@ def post_comment(video_id: str, text: str) -> None:
     ).execute()
 
 
-def wait_processed(video_id: str, max_wait: int = 600) -> str:
+def wait_processed(video_id: str, max_wait: int = 600, *, require_public: bool = False) -> str:
     """Best-effort processing poll; inability to read status never undoes upload."""
     try:
         youtube = _youtube()
@@ -205,8 +205,8 @@ def wait_processed(video_id: str, max_wait: int = 600) -> str:
         )
         return "status_unavailable"
 
-    started = time.time()
-    while time.time() - started < max_wait:
+    deadline = time.monotonic() + max_wait
+    while time.monotonic() < deadline:
         try:
             listing = youtube.videos().list(part="status", id=video_id).execute()
         except Exception as exc:  # noqa: BLE001 - status check is post-upload best effort
@@ -218,13 +218,19 @@ def wait_processed(video_id: str, max_wait: int = 600) -> str:
             return "status_unavailable"
         items = listing.get("items", [])
         if not items:
+            if require_public:
+                time.sleep(max(0, min(20, deadline - time.monotonic())))
+                continue
             return "not_found"
         upload_status = items[0].get("status", {}).get("uploadStatus", "")
         if upload_status == "processed":
+            privacy = items[0]["status"].get("privacyStatus")
+            if require_public and privacy != "public":
+                return f"visibility_{privacy or 'unknown'}"
             return "ok"
         if upload_status in ("failed", "rejected", "deleted"):
             return upload_status
-        time.sleep(20)
+        time.sleep(max(0, min(20, deadline - time.monotonic())))
     return "timeout"
 
 

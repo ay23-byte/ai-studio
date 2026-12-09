@@ -77,6 +77,9 @@ def cmd_long(args: argparse.Namespace) -> int:
         script, vid, engine=args.engine, profile=args.profile,
         voice_reference=args.reference, device=args.device,
     )
+    if destination := os.getenv("GITHUB_OUTPUT"):
+        with open(destination, "a", encoding="utf-8") as stream:
+            print(f"job_id={vid}", file=stream)
     send(f"✅ Long-form built: {script.get('title')}\n{out}")
     print(f"\nDone → {out}")
     return 0

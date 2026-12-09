@@ -140,9 +140,7 @@ def build_shorts(
         log.warning("thumbnail skipped: %s", exc)
 
     report = qa.inspect_video(out, expected_seconds=track.duration, kind="shorts")
-    voice_level = qa.mean_volume_db(track.path)
-    audible = track.engine != "silent" and voice_level is not None and voice_level > qa.MIN_MEAN_VOLUME_DB
-    report.checks.append(qa.Check("isolated narration", audible, f"{track.engine}, {voice_level} dBFS"))
+    audible, voice_level = qa.check_narration(report, track)
     review = {"job_id": job_id, "engine": track.engine, "profile": track.profile,
               "narration_dbfs": voice_level, "audible_narration": audible,
               "storyboard_scenes": len(boards), "total_scenes": len(scenes),

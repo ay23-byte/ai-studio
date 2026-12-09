@@ -205,3 +205,42 @@ def test_explicit_upload_of_completed_job_does_not_consume_queue(tmp_path, monke
     _built_video(tmp_path, title="A different video")
     monkeypatch.setattr(qa, "inspect_video", lambda *a, **k: pytest.fail("wrong job"))
     assert cmd_upload(Namespace(id=job)) == 0
+
+
+def test_public_release_retry_checks_same_id_and_queue_receipt(tmp_path, monkeypatch):
+    import json
+
+    import studio.publishing as publishing
+
+    job, _ = _built_video(tmp_path)
+    monkeypatch.setattr(config, "TOPICS_PATH", tmp_path / "queue.json")
+    monkeypatch.setattr(config, "PRIVACY", "public")
+    monkeypatch.setattr(config, "PUBLISH_AT_IST", "")
+    monkeypatch.setenv("SKIP_QA", "1")
+    daily.save_topics([{"topic": "book"}, {"topic": "map"}])
+    update_video(job, script_json=json.dumps({"_queue_topic": "book"}))
+    uploads = []
+    monkeypatch.setattr(publishing, "upload", lambda *a, **k: uploads.append(job) or "video-id")
+    states = iter(["visibility_private", "ok"])
+    monkeypatch.setattr(publishing, "wait_processed", lambda vid, **kwargs: next(states))
+    assert not daily.upload_latest(job)
+    assert daily.load_topics() == [{"topic":"book","done":True,"youtube_id":"video-id"},{"topic":"map"}]
+    assert db.get_video(job)["status"] == "release_unconfirmed"
+    assert daily.check_freshness(public_shorts=True)
+    assert db.get_video(job)["status"] == "published"
+    assert uploads == [job]
+
+
+def test_queue_preview_does_not_consume_topic(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "TOPICS_PATH", tmp_path / "queue.json")
+    daily.save_topics([{"title":"Waiting"}])
+    monkeypatch.setenv("QUEUE_RELEASE","true")
+    monkeypatch.setattr(daily, "build_topic", lambda *a, **k: tmp_path / "preview.mp4")
+    assert daily.main(["--format","shorts"]) == 0
+    assert not daily.load_topics()[0].get("done")
+
+
+def test_watchdog_excludes_private_uploads(tmp_path):
+    job, _ = _built_video(tmp_path)
+    update_video(job, youtube_id="private", status="uploaded")
+    assert not daily.check_freshness(public_shorts=True)

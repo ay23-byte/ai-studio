@@ -20,7 +20,8 @@ from pathlib import Path
 from typing import Any
 
 from studio import config, qa
-from studio.db import get_video, list_videos, pending_upload, save_video, update_video
+from studio.artifacts import atomic_path
+from studio.db import connection, get_video, pending_upload, save_video, update_video
 from studio.logs import configure, get_logger
 from studio.notify import send
 from studio.pipeline import build_longform, build_shorts
@@ -77,9 +78,8 @@ def load_topics() -> list[dict[str, Any]]:
 
 
 def save_topics(topics: list[dict[str, Any]]) -> None:
-    config.TOPICS_PATH.write_text(
-        json.dumps(topics, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    with atomic_path(config.TOPICS_PATH) as path:
+        path.write_text(json.dumps(topics, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def next_topic(topics: list[dict[str, Any]], fmt: str) -> dict[str, Any] | None:
@@ -92,11 +92,9 @@ def next_topic(topics: list[dict[str, Any]], fmt: str) -> dict[str, Any] | None:
 
 
 def mark_done(topics: list[dict[str, Any]], topic: dict[str, Any], youtube_id: str | None = None) -> None:
-    for item in topics:
-        if item.get("title") == topic.get("title"):
-            item["done"] = True
-            if youtube_id:
-                item["youtube_id"] = youtube_id
+    topic["done"] = True
+    if youtube_id:
+        topic["youtube_id"] = youtube_id
     save_topics(topics)
 
 
@@ -124,6 +122,8 @@ def build_topic(
 
     language = topic.get("language", "hindi")
     category = topic.get("category", "finance")
+    if os.getenv("QUEUE_RELEASE") == "true":
+        script = {**script, "_queue_topic": topic.get("title") or topic["topic"]}
     vid = save_video(script.get("title", ""), fmt, language, category, script)
     builder = build_shorts if fmt == "shorts" else build_longform
     return builder(script, vid, engine=engine, profile=profile, device=device)
@@ -150,6 +150,25 @@ def _build_fallback(fmt: str, existing: list[dict[str, Any]], **kwargs: Any) -> 
 # --------------------------------------------------------------------------- #
 # upload
 # --------------------------------------------------------------------------- #
+def _record_acceptance(row, script, youtube_id):
+    # Reserve the topic as soon as YouTube returns an ID, even if post-upload
+    # verification fails. A later build must not submit another copy.
+    if script.get("_queue_topic"):
+        topics = load_topics()
+        topic = next_topic(topics, row["format"])
+        if topic and (topic.get("title") or topic.get("topic")) == script["_queue_topic"]:
+            mark_done(topics, topic, youtube_id)
+
+
+def _verify_public(job_id, youtube_id, state):
+    if state == "ok":
+        update_video(job_id, status="published", notes=None)
+        return True
+    update_video(job_id, status="release_unconfirmed", notes=f"YouTube status: {state}")
+    log.error("Public release unconfirmed for %s: %s", youtube_id, state)
+    return False
+
+
 def upload_latest(job_id: int | None = None) -> bool:
     """Upload the newest built video that has no YouTube id yet."""
     from studio.publishing import (
@@ -169,6 +188,11 @@ def upload_latest(job_id: int | None = None) -> bool:
             return False
         if selected.get("youtube_id"):
             log.info("Job #%s already uploaded as %s", job_id, selected["youtube_id"])
+            if selected.get("status") == "processing_failed":
+                return False
+            if selected.get("status") in {"release_unconfirmed", "awaiting_public"}:
+                return _verify_public(job_id, selected["youtube_id"],
+                                      wait_processed(selected["youtube_id"], require_public=True))
             return True
         candidates = [selected]
 
@@ -211,9 +235,19 @@ def upload_latest(job_id: int | None = None) -> bool:
         try:
             youtube_id = upload(video_path, title, description, seo["tags"],
                                 contains_synthetic=True)
-            update_video(row["id"], youtube_id=youtube_id, status="uploaded")
-            state = wait_processed(youtube_id)
+            public = config.PRIVACY == "public" and not config.PUBLISH_AT_IST
+            update_video(row["id"], youtube_id=youtube_id,
+                         status="awaiting_public" if public else "uploaded",
+                         uploaded_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"))
+            _record_acceptance(row, script, youtube_id)
+            if public:
+                state = wait_processed(youtube_id, require_public=True)
+                if not _verify_public(row["id"], youtube_id, state):
+                    return False
+            else:
+                state = wait_processed(youtube_id)
             if state in {"failed", "rejected", "deleted"}:
+                update_video(row["id"], status="processing_failed", notes=state)
                 send(f"❌ YouTube accepted the upload but processing ended as {state}: {title}")
                 return False
 
@@ -260,18 +294,39 @@ def upload_latest(job_id: int | None = None) -> bool:
 # --------------------------------------------------------------------------- #
 # watchdog
 # --------------------------------------------------------------------------- #
-def check_freshness(max_age_hours: float = 26.0) -> bool:
+def check_freshness(max_age_hours: float = 26.0, *, public_shorts: bool = False) -> bool:
     """Fail when the channel has not published within ``max_age_hours``."""
-    rows = list_videos(limit=100)
-    uploaded = [row for row in rows if row.get("youtube_id")]
+    with connection() as conn:
+        query = "SELECT * FROM videos WHERE COALESCE(youtube_id, '') != ''"
+        if public_shorts:
+            query += " AND format = 'shorts' AND status IN ('published','awaiting_public','release_unconfirmed')"
+        query += " ORDER BY COALESCE(uploaded_at, created_at) DESC, id DESC"
+        uploaded = [dict(row) for row in conn.execute(query)]
+    if public_shorts:
+        # Recheck recent accepted IDs after delayed processing. A status read
+        # has no upload side effects, even on a fresh ephemeral runner.
+        cutoff = datetime.now(timezone.utc).timestamp() - max_age_hours * 3600
+        for row in uploaded:
+            stamp = row.get("uploaded_at")
+            if not stamp or datetime.fromisoformat(stamp).replace(tzinfo=timezone.utc).timestamp() < cutoff:
+                break
+            if row["status"] == "published":
+                return True
+            from studio.publishing import wait_processed
+
+            state = wait_processed(row["youtube_id"], max_wait=1, require_public=True)
+            if _verify_public(row["id"], row["youtube_id"], state):
+                return True
+        log.error("No confirmed public Short in the last %.1f hours", max_age_hours)
+        return False
     if not uploaded:
         message = "⚠️ Watchdog: no uploaded video found in the studio database."
         send(message)
         print(message)
         return False
 
-    latest = max(uploaded, key=lambda row: row.get("created_at") or "")
-    stamp = latest.get("created_at") or ""
+    latest = max(uploaded, key=lambda row: row.get("uploaded_at") or row.get("created_at") or "")
+    stamp = latest.get("uploaded_at") or latest.get("created_at") or ""
     try:
         when = datetime.strptime(stamp, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
     except (TypeError, ValueError):
@@ -298,6 +353,7 @@ def check_freshness(max_age_hours: float = 26.0) -> bool:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Daily AI Studio runner")
     parser.add_argument("--format", choices=["shorts", "long"], default="shorts")
+    parser.add_argument("--public-shorts", action="store_true", help="check confirmed public Shorts only")
     parser.add_argument("--upload-latest", action="store_true")
     parser.add_argument("--engine", default=None,
                         choices=["auto", "chatterbox", "chatterbox-http", "edge", "silent"])
@@ -314,7 +370,7 @@ def main(argv: list[str] | None = None) -> int:
     config.ensure_directories()
 
     if args.check_freshness is not None:
-        return 0 if check_freshness(args.check_freshness) else 1
+        return 0 if check_freshness(args.check_freshness, public_shorts=args.public_shorts) else 1
 
     if args.upload_latest:
         return 0 if upload_latest() else 1
@@ -332,7 +388,8 @@ def main(argv: list[str] | None = None) -> int:
     log.info("building: %s", topic.get("title") or topic.get("topic", ""))
     try:
         output = build_topic(topic, args.format, **voice)
-        mark_done(topics, topic)
+        if os.getenv("QUEUE_RELEASE") != "true":
+            mark_done(topics, topic)
         print(f"Built: {output}")
         remaining = sum(1 for item in load_topics()
                         if not item.get("done") and not item.get("skipped"))
