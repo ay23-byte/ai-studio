@@ -7,8 +7,12 @@ Google's client libraries are imported lazily so the rest of the studio can run
 from __future__ import annotations
 
 import datetime
+import json
+import re
 import time
 from pathlib import Path
+
+import requests
 
 from studio import config
 from studio.logs import get_logger
@@ -194,6 +198,31 @@ def post_comment(video_id: str, text: str) -> None:
     ).execute()
 
 
+def _public_watch_state(video_id: str, timeout: float) -> str:
+    """Verify public playback without OAuth when the grant permits only uploads."""
+    try:
+        response = requests.get(
+            "https://www.youtube.com/watch", params={"v": video_id, "hl": "en"},
+            timeout=timeout,
+        )
+        response.raise_for_status()
+        match = re.search(r"(?:var\s+)?ytInitialPlayerResponse\s*=\s*", response.text)
+        if not match:
+            return "status_unavailable"
+        player, _ = json.JSONDecoder().raw_decode(response.text, match.end())
+        details = player["videoDetails"]
+        meta = player["microformat"]["playerMicroformatRenderer"]
+        if details["videoId"] != video_id or player["playabilityStatus"]["status"] != "OK":
+            return "status_unavailable"
+        if meta.get("isUnlisted") is True:
+            return "visibility_unlisted"
+        if details.get("isPrivate") is False and meta.get("isUnlisted") is False:
+            return "ok"
+    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return "status_unavailable"
+
+
 def wait_processed(video_id: str, max_wait: int = 600, *, require_public: bool = False) -> str:
     """Best-effort processing poll; inability to read status never undoes upload."""
     try:
@@ -206,7 +235,14 @@ def wait_processed(video_id: str, max_wait: int = 600, *, require_public: bool =
         return "status_unavailable"
 
     deadline = time.monotonic() + max_wait
+    use_watch_page = False
     while time.monotonic() < deadline:
+        if use_watch_page:
+            state = _public_watch_state(video_id, max(1, min(10, deadline - time.monotonic())))
+            if state != "status_unavailable":
+                return state
+            time.sleep(max(0, min(20, deadline - time.monotonic())))
+            continue
         try:
             listing = youtube.videos().list(part="status", id=video_id).execute()
         except Exception as exc:  # noqa: BLE001 - status check is post-upload best effort
@@ -215,6 +251,10 @@ def wait_processed(video_id: str, max_wait: int = 600, *, require_public: bool =
                 "YouTube accepted video %s; processing status cannot be read (%s)",
                 video_id, reason,
             )
+            if require_public and _is_insufficient_scope(exc):
+                # Use the remainder of the same polling window for public playback.
+                use_watch_page = True
+                continue
             return "status_unavailable"
         items = listing.get("items", [])
         if not items:
