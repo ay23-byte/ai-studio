@@ -91,6 +91,13 @@ def _streams(path: Path) -> tuple[bool, bool, int | None, int | None]:
     return has_video, has_audio, width, height
 
 
+def check_narration(report, track):
+    level = mean_volume_db(track.path)
+    audible = track.engine != "silent" and level is not None and level > MIN_MEAN_VOLUME_DB
+    report.checks.append(Check("isolated narration", audible, f"{track.engine}, {level} dBFS"))
+    return audible, level
+
+
 def mean_volume_db(path: Path) -> float | None:
     """Mean loudness in dBFS, or ``None`` when ffmpeg cannot report it."""
     binary = ffmpeg.ffmpeg_bin()

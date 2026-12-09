@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from studio import config, qa
@@ -36,7 +37,7 @@ def build_longform(
     build_dir = Path(build_dir or (config.BUILD_DIR / f"job_{job_id}"))
     build_dir.mkdir(parents=True, exist_ok=True)
 
-    sections = [s for s in script.get("sections", []) if s.get("spoken_text") or s.get("narration")]
+    sections = [dict(s) for s in script.get("sections", []) if s.get("spoken_text") or s.get("narration")]
     if not sections:
         raise ValueError("Script has no sections with narration")
     category = script.get("category", "")
@@ -105,6 +106,7 @@ def build_longform(
         log.warning("thumbnail skipped: %s", exc)
 
     report = qa.inspect_video(out, expected_seconds=track.duration, kind="longform")
+    audible, _ = qa.check_narration(report, track)
     for check in report.checks:
         if not check.ok:
             log.warning("QA %s: %s", check.name, check.detail)
@@ -114,6 +116,7 @@ def build_longform(
 
     update_video(
         job_id,
+        script_json=json.dumps({**script, "_render": {"audible_narration": audible}}, ensure_ascii=False),
         video_path=str(out),
         thumb_path=str(thumb) if thumb else None,
         notes=None if report.ok else report.summary(),

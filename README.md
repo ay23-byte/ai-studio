@@ -398,10 +398,10 @@ are the production builders. Browser-only instructions:
 1. Create an OAuth client (Desktop) in Google Cloud, enable *YouTube Data API v3*.
 2. Authorise at minimum with `https://www.googleapis.com/auth/youtube.upload`
    to upload videos. The broader `https://www.googleapis.com/auth/youtube` scope
-   also enables optional processing-status reads, playlist management and
-   comments. Those extras are best-effort; a read-scope failure after YouTube
-   accepts an upload no longer fails the job. OAuth grants cannot be broadened
-   by code; re-consent with the same client only if you want those extras.
+   also supports status checks, playlists and comments. For immediate public releases
+   the runner records the accepted video ID, then verifies processing and public visibility.
+   If verification is unavailable, the release stays unconfirmed. Rechecking the job ID
+   reads the existing video. The Shorts watchdog also rechecks recent unconfirmed IDs.
 3. Put `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` in `.env` or
    repository secrets.
 4. `PRIVACY=private` plus `PUBLISH_AT_IST=19:00` schedules the premiere; leave
@@ -424,9 +424,7 @@ the consent screen (or expect to re-authorise and rotate the secret).
 
 An `invalid_grant` occurs before YouTube receives the video, so that job remains
 queued. A separate read-scope failure while checking processing can happen
-**after** YouTube accepted an upload. The returned video ID is saved first; the
-status poll is optional, and the job is still reported as uploaded if that poll
-is unavailable. Verify the video in YouTube Studio and do not upload it again.
+**after** YouTube accepted an upload. The returned video ID is saved first; an immediate public release stays unconfirmed until its processing and visibility can be read. Verify the video in YouTube Studio and do not upload it again.
 
 ---
 

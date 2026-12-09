@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS videos (
     video_path  TEXT,
     thumb_path  TEXT,
     youtube_id  TEXT,
-    notes       TEXT
+    notes       TEXT,
+    uploaded_at TEXT
 );
 CREATE TABLE IF NOT EXISTS topics (
     id       INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -44,6 +45,14 @@ CREATE INDEX IF NOT EXISTS idx_videos_status ON videos(status);
 """
 
 
+def _init_schema(conn):
+    conn.executescript(_SCHEMA)
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if "uploaded_at" not in {r[1] for r in conn.execute("PRAGMA table_info(videos)")}:
+            conn.execute("ALTER TABLE videos ADD COLUMN uploaded_at TEXT")
+
+
 @contextmanager
 def connection() -> Iterator[sqlite3.Connection]:
     """Yield a committed connection, closing it afterwards."""
@@ -53,7 +62,7 @@ def connection() -> Iterator[sqlite3.Connection]:
     conn.row_factory = sqlite3.Row
     try:
         if not _SCHEMA_READY:
-            conn.executescript(_SCHEMA)
+            _init_schema(conn)
             conn.commit()
             _SCHEMA_READY = True
         yield conn
@@ -70,7 +79,7 @@ def get_conn() -> sqlite3.Connection:
     config.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(config.DB_PATH)
     conn.row_factory = sqlite3.Row
-    conn.executescript(_SCHEMA)
+    _init_schema(conn)
     conn.commit()
     return conn
 
@@ -104,7 +113,7 @@ def update_video(vid_id: int, **fields: Any) -> None:
         return
     allowed = {
         "title", "format", "language", "category", "status",
-        "script_json", "video_path", "thumb_path", "youtube_id", "notes",
+        "script_json", "video_path", "thumb_path", "youtube_id", "notes", "uploaded_at",
     }
     cols = {k: v for k, v in fields.items() if k in allowed}
     if not cols:

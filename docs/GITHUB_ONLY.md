@@ -38,8 +38,7 @@ Automatic, no clicking required:
    * `junit-3.12` — machine-readable test report.
 4. Play the MP4 directly from the browser to judge captions, pacing and visuals.
 
-A red ✗ never publishes anything: the QA gate blocks uploads, and the file is
-kept as an artifact so you can see what went wrong.
+A failed pre-upload QA check blocks the upload. If a production run fails after an upload, check the saved YouTube ID before retrying.
 
 ## Choosing the voice engine (without installing anything)
 
@@ -78,10 +77,7 @@ YouTube account with the same client and at least
 client itself changed. Google expires refresh tokens after 7 days when an
 External OAuth consent screen remains in Testing; publish the consent screen to
 avoid that testing-mode expiry. `youtube.upload` is sufficient for uploading;
-full `https://www.googleapis.com/auth/youtube` enables optional status checks,
-playlists and comments. A missing read scope after upload no longer fails the
-job: the video ID is saved, the status poll is skipped, and the upload is not
-retried. See [Publishing](../README.md#fixing-invalid_grant-during-upload).
+full `https://www.googleapis.com/auth/youtube` enables status checks, playlists and comments. Public Shorts require a successful visibility check before the watchdog counts them as released. A saved YouTube ID lets the runner check again without resubmitting the video. See [Publishing](../README.md#fixing-invalid_grant-during-upload).
 
 Variables (visible, handy for switching behaviour):
 

@@ -118,3 +118,11 @@ def test_processing_scope_error_is_best_effort_after_upload(monkeypatch):
     monkeypatch.setattr("studio.publishing.youtube._youtube", lambda: youtube)
 
     assert wait_processed("already-uploaded-id", max_wait=1) == "status_unavailable"
+
+
+@pytest.mark.parametrize("privacy,expected", [("private","visibility_private"),("public","ok")])
+def test_public_release_checks_visibility(monkeypatch,privacy,expected):
+    result={"items":[{"status":{"uploadStatus":"processed","privacyStatus":privacy}}]}
+    videos=SimpleNamespace(list=lambda **kwargs: SimpleNamespace(execute=lambda:result))
+    monkeypatch.setattr("studio.publishing.youtube._youtube",lambda:SimpleNamespace(videos=lambda:videos))
+    assert wait_processed("id",max_wait=1,require_public=True)==expected

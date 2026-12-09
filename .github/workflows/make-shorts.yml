@@ -117,13 +117,14 @@ jobs:
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25  # v5
         with:
           path: db/studio.sqlite
-          key: studio-db-${{ github.run_id }}
+          key: studio-db-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             studio-db-
 
       - name: Build Shorts video
         env:
           TOPIC: ${{ inputs.topic }}
+          QUEUE_RELEASE: "true"
           SOURCE: ${{ inputs.script_source }}
         run: |
           if [ "$SOURCE" = "wu-wei" ] || [ "$SOURCE" = "samosa" ]; then
@@ -189,7 +190,7 @@ jobs:
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25  # v5
         with:
           path: db/studio.sqlite
-          key: studio-db-${{ github.run_id }}
+          key: studio-db-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Persist topic progress
         if: always()
