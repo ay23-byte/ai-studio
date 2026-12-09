@@ -126,3 +126,34 @@ def test_public_release_checks_visibility(monkeypatch,privacy,expected):
     videos=SimpleNamespace(list=lambda **kwargs: SimpleNamespace(execute=lambda:result))
     monkeypatch.setattr("studio.publishing.youtube._youtube",lambda:SimpleNamespace(videos=lambda:videos))
     assert wait_processed("id",max_wait=1,require_public=True)==expected
+
+
+@pytest.mark.parametrize("listed,video,expected", [
+    (False, "saved-id", "ok"),
+    (True, "saved-id", "visibility_unlisted"),
+    (None, "saved-id", "status_unavailable"),
+    (False, "other-id", "status_unavailable"),
+])
+def test_signed_out_watch_state_requires_matching_positive_evidence(monkeypatch, listed, video, expected):
+    import json
+
+    from studio.publishing import youtube
+
+    player = {"videoDetails":{"videoId":video,"isPrivate":False},
+              "playabilityStatus":{"status":"OK"},
+              "microformat":{"playerMicroformatRenderer":{"isUnlisted":listed}}}
+    response = SimpleNamespace(text="var ytInitialPlayerResponse = " + json.dumps(player) + ";",
+                               raise_for_status=lambda: None)
+    monkeypatch.setattr(youtube.requests, "get", lambda *a, **kw: response)
+    assert youtube._public_watch_state("saved-id", 5) == expected
+
+
+def test_upload_only_grant_can_confirm_public_short(monkeypatch):
+    from studio.publishing import youtube
+
+    def denied(**kwargs):
+        raise _InsufficientScope()
+
+    monkeypatch.setattr(youtube, "_youtube", lambda: SimpleNamespace(videos=lambda: SimpleNamespace(list=denied)))
+    monkeypatch.setattr(youtube, "_public_watch_state", lambda vid, timeout: "ok" if vid=="saved-id" else "wrong")
+    assert wait_processed("saved-id", max_wait=2, require_public=True) == "ok"
