@@ -8546,7 +8546,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Kisi challenge se pehle, kya tum apni strengths aur limits ko jaante ho?",
-    "done": false,
+    "done": true,
     "scenes": [
       {
         "scene": 1,
@@ -8612,7 +8612,8 @@
         "image": "Neutral educational philosophy card"
       }
     ],
-    "attempts": 0
+    "attempts": 0,
+    "youtube_id": "chZhhllPFO8"
   },
   {
     "title": "Advaita Vedanta: Tumhare Thoughts Badalte Hain—Tum Kaun Ho?",
