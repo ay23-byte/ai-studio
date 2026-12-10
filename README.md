@@ -71,6 +71,8 @@ ai-studio/
 │   ├── pipeline/              captions.py, shorts.py, longform.py
 │   └── publishing/youtube.py  upload, playlists, comments
 ├── tools/preview_voice.py     A/B voice profiles
+├── tools/docuframe_documentary.py  one-topic documentary orchestrator (≤30 min, see docs/DOCUFRAME.md)
+├── docs/DOCUFRAME.md          Docuframe setup + usage guide
 ├── tests/                     unit + opt-in end-to-end render tests
 ├── assets/{music,clips,voices}/
 ├── .github/workflows/         verify, make-shorts, make-longform, watchdog, audit
@@ -344,6 +346,11 @@ use the existing scene animations. Run the samosa purchasing-power example with
 | `python run_daily.py --upload-latest` | publish newest unpublished build |
 
 `python -m studio …` is equivalent to `python run.py …`.
+
+For an end-to-end documentary (research → script → narration → code-drawn
+render → SRT + YouTube package) from a single topic, use
+`python tools/docuframe_documentary.py …` — see [`docs/DOCUFRAME.md`](docs/DOCUFRAME.md).
+Films are capped at **30 minutes**.
 
 ---
 

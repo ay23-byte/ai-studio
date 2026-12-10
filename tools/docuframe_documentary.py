@@ -124,7 +124,8 @@ Treat the following JSON as the editorial brief:
         engine("map")
     engine("captions")
     engine("check", "--no-frames")
-    engine("render")  # Docuframe resumes matching chunks from out/chunks/.
+    # Docuframe draws beats with Skia in segmented chunks and resumes matching chunks from out/chunks/.
+    engine("render")
     engine("check")
     engine("package")
 

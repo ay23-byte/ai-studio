@@ -21,7 +21,7 @@ python tools/docuframe_documentary.py ../films/mountain-echo \
   --skill ../docuframe/skills/docuframe/SKILL.md
 ```
 
-Codex researches and writes the project files. Docuframe voices, times, draws, renders and packages the film. The doctor checks the runtime and the Kokoro package. The preflight loads the local voice catalog before project creation and may download model files on first use. The requested length is a target. The orchestrator enforces the 30-minute ceiling against the narration before rendering.
+Codex researches and writes the project files. Docuframe voices, times, draws with Skia, renders and packages the film. The doctor checks the runtime and the Kokoro package. The preflight loads the local voice catalog before project creation and may download model files on first use. The requested length is a target. The orchestrator enforces the 30-minute ceiling against the narration before rendering.
 
 To continue an interrupted production, repeat the same command with `--resume`. To shorten an already authored film, edit the script and corresponding storyboard beats before resuming. Put a different topic in its own directory.
 
