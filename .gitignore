@@ -27,4 +27,5 @@ assets/voices/*
 # Tooling
 .pytest_cache/
 .ruff_cache/
+image-search/
 .DS_Store
