@@ -26,3 +26,23 @@ Codex researches and writes the project files. Docuframe voices, times, draws wi
 To continue an interrupted production, repeat the same command with `--resume`. To shorten an already authored film, edit the script and corresponding storyboard beats before resuming. Put a different topic in its own directory.
 
 The command prints a JSON receipt to stdout and saves it to `out/production.json`. Progress goes to stderr. The receipt includes the MP4, SRT, storyboard, package directory, title options, description, chapter timestamps and upstream manifest. The upstream packager includes a chapter block in the description when enough suitably spaced chapters exist. Publication is a separate action.
+
+## Photographs
+
+Code-drawn beats carry the story on their own; add photographs when the film should show real subjects. Drop the images into `assets/photos/` and list them in `photos.json`:
+
+```json
+{"grade": "auto", "photos": [
+  {"id": "P01", "file": "P01.jpg", "kind": "photo", "what": "Taj Mahal, Agra",
+   "license": "CC-BY-4.0", "credit": "Wikimedia Commons"}
+]}
+```
+
+Reference them from `film.json` beats. Every used photo needs `license` and `credit` — `docuframe check` fails the run otherwise (both land in the YouTube description's image credits); set `"placeholder": true` for throwaway test images. `docuframe archive` can fetch `commons` entries and record their licences where the network allows it.
+
+```json
+{"line": 8, "scene": "photo", "photo": "P01", "label": "ताजमहल, आगरा",
+ "at": "शाहजहाँ", "source": "Wikimedia Commons"}
+```
+
+`at` anchors the photo to a word in that line's narration; leave it off to show the photo at the line start. When two beats share one line, give each a distinct `at` (or line) — identical anchors leave a beat with zero screen time and the post-render check fails it as a blank frame. The orchestrator runs `docuframe assets` whenever `photos.json` exists, which grades every photo into the style's look and generates the board textures.
