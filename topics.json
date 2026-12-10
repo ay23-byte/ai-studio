@@ -8622,7 +8622,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Tumhare thoughts aur moods badalte rehte hain—Advaita poochta hai, in experiences ko jaanne wala kaun hai?",
-    "done": false,
+    "done": true,
     "scenes": [
       {
         "scene": 1,
@@ -8688,7 +8688,8 @@
         "image": "Neutral educational philosophy card"
       }
     ],
-    "attempts": 0
+    "attempts": 0,
+    "youtube_id": "N1AQiEyK3co"
   },
   {
     "title": "Charvaka: Kisi Daave Ke Liye Evidence Kya Hai?",
