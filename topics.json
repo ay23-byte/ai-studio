@@ -8698,7 +8698,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Koi claim afterlife ya unseen world ke baare mein ho—Charvaka ka lens poochta hai, evidence kya hai?",
-    "done": false,
+    "done": true,
     "scenes": [
       {
         "scene": 1,
@@ -8764,7 +8764,8 @@
         "image": "Neutral educational philosophy card"
       }
     ],
-    "attempts": 0
+    "attempts": 0,
+    "youtube_id": "ga6_jWlAhN0"
   },
   {
     "title": "Jain Anekantavada: Ek Nazariya, Puri Reality Nahi",
