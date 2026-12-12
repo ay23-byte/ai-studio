@@ -8774,7 +8774,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Ek building ka front dekhkar kya tum uska poora design jaan sakte ho? Jain Anekantavada bhi aisa sawaal uthata hai.",
-    "done": false,
+    "done": true,
     "scenes": [
       {
         "scene": 1,
@@ -8840,7 +8840,8 @@
         "image": "Neutral educational philosophy card"
       }
     ],
-    "attempts": 0
+    "attempts": 0,
+    "youtube_id": "KeAIwUm9BIs"
   },
   {
     "title": "Gandhi Ka Satyagraha: Chup Rehna Nahi, Discipline Ke Saath Virodh",
