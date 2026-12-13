@@ -8850,7 +8850,7 @@
     "format": "shorts",
     "language": "hinglish",
     "hook": "Nonviolence ka matlab chup-chaap injustice sehna hai? Satyagraha ka idea isse alag tha.",
-    "done": false,
+    "done": true,
     "scenes": [
       {
         "scene": 1,
@@ -8916,6 +8916,7 @@
         "image": "Neutral educational philosophy card"
       }
     ],
-    "attempts": 0
+    "attempts": 0,
+    "youtube_id": "Ka6Ut5pqYXQ"
   }
 ]
